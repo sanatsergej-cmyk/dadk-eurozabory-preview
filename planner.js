@@ -158,7 +158,7 @@
     const project = readForm();
     const name = models[project.model];
     const photo = find('#planner-model-image');
-    const source = 'assets/editorial/' + project.model + '.webp';
+    const source = 'assets/field/' + project.model + '.webp';
     if (photo.getAttribute('src') !== source) photo.src = source;
     photo.alt = 'Фактура «' + name + '»';
     find('#planner-model-caption').textContent = name;
@@ -218,12 +218,12 @@
 
   saveButton.addEventListener('click', () => {
     if (!currentResult) return;
-    const lines = ['Комплектация еврозабора · ДАДК', '', ...describeProject(currentProject, currentResult),
+    const lines = ['Крымские заборы · Смета', '', ...describeProject(currentProject, currentResult),
       '', 'Предварительный расчёт. Количество и стоимость подтверждаются после проверки участка.'];
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'dadk-smeta.txt';
+    link.download = 'krymskie-zabory-smeta.txt';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });

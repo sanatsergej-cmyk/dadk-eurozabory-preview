@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>3D и расчёт еврозабора — ДАДК</title>
+  <title>3D и расчёт еврозабора · Крымские заборы</title>
+  <link rel="icon" type="image/png" href="assets/brand/favicon.png">
   <link rel="stylesheet" href="concept.css">
   <link rel="stylesheet" href="planner.css">
   <script src="calculator-core.js" defer></script>
@@ -17,7 +18,10 @@
   <a class="skip" href="#main">К содержанию</a>
   <header class="header">
     <div class="shell header-inner">
-      <a href="index.html" class="brand" aria-label="ДАДК — главная">ДАДК <span>Еврозаборы · Крым</span></a>
+      <a href="index.html" class="brand" aria-label="Крымские заборы · Главная">
+        <img class="brand-mark" src="assets/brand/column.webp" alt="" width="400" height="464">
+        <span class="brand-wordmark"><span>Крымские</span> <span>заборы</span></span>
+      </a>
       <nav aria-label="Основная навигация">
         <a href="index.html#collection">Каталог</a><a href="index.html#projects">Наши работы</a><a href="#estimate">Комплектация</a>
       </nav>
@@ -45,12 +49,11 @@
         <canvas id="plot-scene" tabindex="0" data-orbit="true" aria-label="Схема ограждения. Стрелки влево и вправо поворачивают модель."></canvas>
         <div class="scene-caption">
           <label><input id="show-context" type="checkbox" checked> Дом и деревья</label>
-          <p>Дом и деревья условные. Фактура плиты показана на фотографии.</p>
         </div>
         <div class="scene-key"><span class="key-gate">Проём</span><span class="key-remainder">Размер уточнить на замере</span></div>
         <figure class="planner-reference">
-          <img id="planner-model-image" src="assets/editorial/shokolad.webp" alt="Фактура Шоколад" width="140" height="92">
-          <figcaption><strong id="planner-model-caption">Шоколад</strong><br><span>Фото из каталога ДАДК</span></figcaption>
+          <img id="planner-model-image" src="assets/field/shokolad.webp" alt="Фактура Шоколад" width="140" height="92">
+          <figcaption><strong id="planner-model-caption">Шоколад</strong></figcaption>
         </figure>
       </section>
       <form id="planner-form" class="planner-form">
@@ -161,7 +164,7 @@
           <tbody id="price-rows"></tbody>
         </table></div>
         <div id="price-pending" class="price-pending" hidden><strong>Уточнить отдельно</strong><ul id="price-pending-list"></ul></div>
-        <p class="planner-hint">Цены для согласования с ДАДК. Сумма меняется с параметрами участка.</p>
+        <p class="planner-hint">Стоимость уточним по результатам замера.</p>
       </div>
       <div class="result-actions">
         <a id="estimate-measure" class="button button-primary" href="index.html#measure">Передать на замер ↗</a>
@@ -172,7 +175,11 @@
     </section>
   </main>
   <footer class="footer"><div class="shell footer-inner">
-    <a class="brand" href="index.html">ДАДК</a><a href="tel:+79782997797">+7 978 299-77-97</a><a href="mailto:dadk.bk@yandex.ru">dadk.bk@yandex.ru</a>
+    <a class="brand" href="index.html" aria-label="Крымские заборы · Главная">
+      <img class="brand-mark" src="assets/brand/column.webp" alt="" width="400" height="464">
+      <span class="brand-wordmark"><span>Крымские</span> <span>заборы</span></span>
+    </a>
+    <a href="tel:+79782997797">+7 978 299-77-97</a><a href="mailto:dadk.bk@yandex.ru">Написать на почту</a>
   </div></footer>
 </body>
 </html>

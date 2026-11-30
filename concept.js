@@ -34,9 +34,9 @@ function selectModel(id) {
     button.textContent = selected ? 'Выбрано' : 'Выбрать';
   }
 
-  referenceImage.src = name ? 'assets/editorial/' + id + '.webp' : 'assets/editorial/relief.webp';
-  referenceImage.alt = name ? 'Фактура ограждения «' + name + '»' : 'Бетонная секция с прямоугольным рельефом и ажурным верхом';
-  referenceCaption.textContent = name ? name + ' · фото ДАДК' : 'Рельеф крупным планом · фото ДАДК';
+  referenceImage.src = 'assets/field/' + (name ? id : 'shokolad') + '.webp';
+  referenceImage.alt = 'Фактура ограждения «' + (name || modelNames.shokolad) + '»';
+  referenceCaption.textContent = name || modelNames.shokolad;
   for (const link of plannerLinks) {
     const section = link.hasAttribute('data-planner-estimate') ? '#estimate' : '';
     const args = link.hasAttribute('data-planner-openings') ? { openings: '1' } : {};
@@ -89,49 +89,36 @@ for (const button of document.querySelectorAll('[data-photo], [data-photo-title]
   });
 }
 
-const scenes = {
-  original: {
-    src: 'assets/hero-1200.webp',
-    alt: 'Исходная фотография ограждения у частного дома',
-    caption: 'Исходный снимок из каталога ДАДК'
-  },
-  concept: {
-    src: 'assets/hero-editorial.webp',
-    alt: 'Визуализация ограждения и благоустройства у того же дома',
-    caption: 'Пример визуализации благоустройства'
-  }
-};
-const sceneButtons = [...document.querySelectorAll('[data-scene]')];
+const heroPhotos = [...document.querySelectorAll('#hero-photos img')];
+const heroControls = document.querySelector('.hero-controls');
+let heroIndex = 0;
+for (const button of heroControls.querySelectorAll('button')) {
+  button.addEventListener('click', () => {
+    heroPhotos[heroIndex].hidden = true;
+    heroIndex = (heroIndex + Number(button.dataset.heroStep) + heroPhotos.length) % heroPhotos.length;
+    heroPhotos[heroIndex].hidden = false;
+  });
+}
+heroControls.hidden = false;
+
 const plotImage = document.querySelector('#compare-image');
 const plotCaption = document.querySelector('#compare-caption');
 const fileInput = document.querySelector('#plot-file');
 const fileStatus = document.querySelector('#file-status');
 const removePlot = document.querySelector('#remove-plot');
 const defaultFileStatus = fileStatus.textContent;
+const defaultPlot = { src: plotImage.getAttribute('src'), alt: plotImage.alt, caption: plotCaption.textContent };
 let uploadUrl = '';
-let activeScene = 'concept';
 
-function showScene(scene) {
-  activeScene = scene;
-  const image = scenes[scene];
-  plotImage.src = image.src;
-  plotImage.alt = image.alt;
-  plotCaption.textContent = image.caption;
+removePlot.addEventListener('click', () => {
+  plotImage.src = defaultPlot.src;
+  plotImage.alt = defaultPlot.alt;
+  plotCaption.textContent = defaultPlot.caption;
   removePlot.hidden = true;
-  for (const button of sceneButtons) button.setAttribute('aria-pressed', String(button.dataset.scene === scene));
-  if (uploadUrl) {
-    URL.revokeObjectURL(uploadUrl);
-    uploadUrl = '';
-  }
+  URL.revokeObjectURL(uploadUrl);
+  uploadUrl = '';
   fileInput.value = '';
   fileStatus.textContent = defaultFileStatus;
-}
-
-for (const button of sceneButtons) {
-  button.addEventListener('click', () => showScene(button.dataset.scene));
-}
-removePlot.addEventListener('click', () => {
-  showScene(activeScene);
   fileInput.focus();
 });
 
@@ -168,7 +155,6 @@ fileInput.addEventListener('change', async () => {
   plotImage.alt = 'Ваше фото или эскиз участка';
   plotCaption.textContent = 'Ваше фото или эскиз';
   removePlot.hidden = false;
-  for (const button of sceneButtons) button.setAttribute('aria-pressed', 'false');
   fileStatus.textContent = 'Фото готово к сравнению. Оно остаётся в браузере.';
 });
 
