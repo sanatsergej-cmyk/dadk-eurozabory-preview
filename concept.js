@@ -4,7 +4,7 @@ let importedProject = readProject(search);
 const plannerLinks = [...document.querySelectorAll('[data-planner-link]')];
 const requestIntent = document.querySelector('#measure-intent');
 const requestLabels = {
-  measure: ['Замер еврозабора', 'Хочу согласовать замер участка для еврозабора.'],
+  measure: ['Заявка на замер еврозабора', 'Хочу заказать замер участка для еврозабора.'],
   order: ['Смета и заказ еврозабора', 'Хочу получить смету и обсудить заказ еврозабора.'],
   gate: ['Ворота и калитка', 'Хочу обсудить ворота или калитку для участка.']
 };

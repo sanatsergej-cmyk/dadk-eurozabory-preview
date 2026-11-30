@@ -6,8 +6,9 @@
   <meta name="robots" content="noindex, nofollow">
   <title>3D и расчёт еврозабора · Крымские заборы</title>
   <link rel="icon" type="image/png" href="assets/brand/favicon.png">
-  <link rel="stylesheet" href="concept.css">
+  <link rel="stylesheet" href="concept.css?v=20261130-header">
   <link rel="stylesheet" href="planner.css">
+  <script src="contact-links.js" defer></script>
   <script src="calculator-core.js" defer></script>
   <script src="pricing.js" defer></script>
   <script src="project-brief.js" defer></script>
@@ -22,10 +23,21 @@
         <img class="brand-mark" src="assets/brand/column.webp" alt="" width="400" height="464">
         <span class="brand-wordmark"><span>Крымские</span> <span>заборы</span></span>
       </a>
-      <nav aria-label="Основная навигация">
-        <a href="index.html#collection">Каталог</a><a href="index.html#projects">Наши работы</a><a href="#estimate">Комплектация</a>
+      <nav class="header-nav" aria-label="Основная навигация">
+        <a href="index.html#collection">Каталог</a><a href="index.html#projects">Работы</a><a href="#estimate">Смета</a>
       </nav>
-      <a class="button button-outline header-action" href="index.html#measure">Запросить замер ↗</a>
+      <div class="header-contact">
+        <a class="header-phone" href="tel:+79782997797">+7 978 299-77-97</a>
+        <div class="contact-channels" data-contact-channels hidden>
+          <a data-contact-channel="telegram" hidden aria-label="Написать в Telegram">Telegram</a>
+          <a data-contact-channel="max" hidden aria-label="Написать в MAX">MAX</a>
+          <a data-contact-channel="bot" hidden>Расчёт в боте ↗</a>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a class="button button-outline header-action" href="index.html#measure">Вызвать замерщика</a>
+        <a class="button button-primary" href="#planner-form">Рассчитать забор</a>
+      </div>
     </div>
   </header>
   <main id="main" class="shell planner-page">
