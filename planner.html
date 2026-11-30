@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>3D и расчёт еврозабора — ДАДК</title>
+  <link rel="stylesheet" href="concept.css">
+  <link rel="stylesheet" href="planner.css">
+  <script src="calculator-core.js" defer></script>
+  <script src="pricing.js" defer></script>
+  <script src="project-brief.js" defer></script>
+  <script src="plot-scene.js" defer></script>
+  <script src="planner.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="header">
+    <div class="shell header-inner">
+      <a href="index.html" class="brand" aria-label="ДАДК — главная">ДАДК <span>Еврозаборы · Крым</span></a>
+      <nav aria-label="Основная навигация">
+        <a href="index.html#collection">Каталог</a><a href="index.html#projects">Наши работы</a><a href="#estimate">Комплектация</a>
+      </nav>
+      <a class="button button-outline header-action" href="index.html#measure">Запросить замер ↗</a>
+    </div>
+  </header>
+  <main id="main" class="shell planner-page">
+    <div class="section-heading planner-intro">
+      <div><p class="eyebrow">Проект ограждения</p><h1>3D и расчёт секций</h1></div>
+      <p>Задайте размеры, фактуру и проёмы. Проверьте ограждение с разных сторон и передайте комплектацию для замера или заказа.</p>
+    </div>
+    <div class="planner-grid">
+      <section class="scene-card" aria-label="Схема участка">
+        <div class="scene-toolbar">
+          <div class="filter" role="group" aria-label="Вид участка">
+            <button type="button" data-view="orbit" aria-pressed="true">Объём</button>
+            <button type="button" data-view="top" aria-pressed="false">Сверху</button>
+            <button type="button" data-view="facade" aria-pressed="false">Фасад А</button>
+          </div>
+          <div class="rotate-buttons" role="group" aria-label="Поворот модели">
+            <button class="button button-outline" type="button" data-turn="-30" aria-label="Повернуть влево">↶</button>
+            <button class="button button-outline" type="button" data-turn="30" aria-label="Повернуть вправо">↷</button>
+          </div>
+        </div>
+        <canvas id="plot-scene" tabindex="0" data-orbit="true" aria-label="Схема ограждения. Стрелки влево и вправо поворачивают модель."></canvas>
+        <div class="scene-caption">
+          <label><input id="show-context" type="checkbox" checked> Дом и деревья</label>
+          <p>Дом и деревья условные. Фактура плиты показана на фотографии.</p>
+        </div>
+        <div class="scene-key"><span class="key-gate">Проём</span><span class="key-remainder">Размер уточнить на замере</span></div>
+        <figure class="planner-reference">
+          <img id="planner-model-image" src="assets/editorial/shokolad.webp" alt="Фактура Шоколад" width="140" height="92">
+          <figcaption><strong id="planner-model-caption">Шоколад</strong><br><span>Фото из каталога ДАДК</span></figcaption>
+        </figure>
+      </section>
+      <form id="planner-form" class="planner-form">
+        <ol class="planner-progress" aria-label="Этапы расчёта">
+          <li aria-current="step">Размеры</li><li>Фактура</li><li>Проёмы</li><li>Участок</li>
+        </ol>
+        <section data-panel="0" aria-labelledby="size-title">
+          <h2 id="size-title">Размеры участка</h2>
+          <label>Форма<select name="shape">
+            <option value="closed">Замкнутый контур</option><option value="u">Три стороны</option>
+            <option value="corner">Угол</option><option value="line">Прямая</option>
+          </select></label>
+          <div id="lengths" class="planner-fields">
+            <label data-side="0">Сторона А, м<input name="side0" type="number" min="0.1" max="200" step="any" value="20.4" required></label>
+            <label data-side="1"><span>Сторона Б, м</span><input name="side1" type="number" min="0.1" max="200" step="any" value="16.32" required></label>
+            <label data-side="2">Сторона В, м<input name="side2" type="number" min="0.1" max="200" step="any" value="20.4" required></label>
+            <label data-side="3">Сторона Г, м<input name="side3" type="number" min="0.1" max="200" step="any" value="16.32" required></label>
+          </div>
+          <p id="closed-note" class="planner-hint">В прямоугольнике стороны В и Г равны А и Б. Длину указывайте по осям столбов.</p>
+          <label>Высота ограждения<select name="height"><option value="1.5">1,5 м</option><option value="2" selected>2 м</option><option value="2.5">2,5 м</option></select></label>
+          <button type="button" class="button button-primary" data-next>Выбрать фактуру →</button>
+        </section>
+        <section data-panel="1" aria-labelledby="texture-title" hidden>
+          <h2 id="texture-title">Фактура секций</h2>
+          <label>Модель<select name="model">
+            <option value="shokolad">Шоколад</option><option value="peschanik">Песчаник</option>
+            <option value="pletenka">Плетёнка</option><option value="arabika">Арабика</option>
+          </select></label>
+          <div class="planner-fields">
+            <label>Верх секции<select name="top"><option value="solid">Глухой</option><option value="open">Ажурный</option></select></label>
+            <label>Рисунок плит<select name="fill"><option value="solid">С одной стороны</option><option value="double">С двух сторон</option></select></label>
+          </div>
+          <p class="planner-hint">Сравните модели по фотографии. Цвет и вариант верхней плиты можно уточнить при заказе.</p>
+          <div class="form-actions"><button type="button" class="button button-outline" data-back>Назад</button><button type="button" class="button button-primary" data-next>Добавить проёмы →</button></div>
+        </section>
+        <section data-panel="2" aria-labelledby="openings-title" hidden>
+          <h2 id="openings-title">Ворота и калитка</h2>
+          <p class="planner-hint">Положение измеряется от начала выбранной стороны. Ширина соответствует чистому проёму.</p>
+          <fieldset class="opening">
+            <legend><label><input name="gate" type="checkbox"> Ворота</label></legend>
+            <div class="planner-fields" id="gate-fields" hidden>
+              <label>Сторона ворот<select name="gateSide"></select></label>
+              <label>От начала стороны, м<input name="gateStart" type="number" min="0" step="any" value="4.08" required></label>
+              <label>Ширина ворот, м<input name="gateWidth" type="number" min="0.1" step="any" value="4" required></label>
+              <label>Комплектация ворот<select name="gatePreset">
+                <option value="">Уточнить по размерам</option><option value="swingOne">Распашные 4×2 м, одна сторона</option>
+                <option value="swingBoth">Распашные 4×2 м, две стороны</option><option value="slideOne">Откатные 4×2 м, одна сторона</option>
+                <option value="slideBoth">Откатные 4×2 м, две стороны</option>
+              </select></label>
+            </div>
+          </fieldset>
+          <fieldset class="opening">
+            <legend><label><input name="wicket" type="checkbox"> Калитка</label></legend>
+            <div class="planner-fields" id="wicket-fields" hidden>
+              <label>Сторона калитки<select name="wicketSide"></select></label>
+              <label>От начала стороны, м<input name="wicketStart" type="number" min="0" step="any" value="12.24" required></label>
+              <label>Ширина калитки, м<input name="wicketWidth" type="number" min="0.1" step="any" value="1" required></label>
+              <label>Комплектация калитки<select name="wicketPreset"><option value="">Уточнить по размерам</option><option value="standard">Отдельная 1×2 м</option></select></label>
+            </div>
+          </fieldset>
+          <div class="form-actions"><button type="button" class="button button-outline" data-back>Назад</button><button type="button" class="button button-primary" data-next>Условия участка →</button></div>
+        </section>
+        <section data-panel="3" aria-labelledby="site-title" hidden>
+          <h2 id="site-title">Условия участка</h2>
+          <div class="planner-fields">
+            <label>Населённый пункт<input name="town" type="text" maxlength="80" placeholder="Например, Саки"></label>
+            <label>Грунт<select name="ground"><option value="">Уточнить на замере</option><option>Обычный</option><option>Каменистый</option><option>Насыпной</option></select></label>
+            <label>Подъезд к ограждению<select name="access"><option value="">Пока не знаю</option><option>Есть подъезд</option><option>Нужен перенос от машины</option></select></label>
+          </div>
+          <div class="service-checks">
+            <label><input name="installation" type="checkbox" checked> Нужен монтаж</label>
+            <label><input name="delivery" type="checkbox" checked> Нужна доставка</label>
+          </div>
+          <label id="delivery-price-field">Доставка, если цена уже известна, ₽
+            <input name="deliveryPrice" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="Согласованная сумма">
+          </label>
+          <div class="form-actions"><button type="button" class="button button-outline" data-back>Назад</button><button type="submit" class="button button-primary">К комплектации ↓</button></div>
+        </section>
+        <p id="planner-status" class="planner-status" role="status" hidden></p>
+      </form>
+    </div>
+
+    <section id="estimate" class="result-card" aria-labelledby="result-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Ваш проект</p><h2 id="result-title">Предварительная комплектация</h2></div>
+        <p id="result-description">Плита 2,00 × 0,50 м. Шаг пролёта между осями столбов 2,04 м. Раскладку и опоры подтверждают на замере.</p>
+      </div>
+      <dl class="result-metrics">
+        <div><dt>Общая длина</dt><dd id="result-length">—</dd></div>
+        <div><dt>Секции к заказу</dt><dd id="result-sections">—</dd></div>
+        <div><dt>Бетонные плиты</dt><dd id="result-plates">—</dd></div>
+        <div><dt>Бетонные столбы</dt><dd id="result-posts">—</dd></div>
+      </dl>
+      <p id="layout-note" class="layout-note"></p>
+      <details open class="table-disclosure"><summary>Раскладка по сторонам</summary>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Сторона</th><th scope="col">Длина</th><th scope="col">Проёмы</th><th scope="col">Целые секции</th><th scope="col">К заказу</th><th scope="col">Опоры</th></tr></thead>
+          <tbody id="result-sides"></tbody>
+        </table></div>
+      </details>
+      <div id="price-estimate" class="price-estimate">
+        <div class="price-heading">
+          <div><p class="eyebrow">Тестовый тариф</p><h3>Ориентировочная смета</h3></div>
+          <div><span id="price-total-label">Учтённые позиции</span><strong id="price-total">—</strong></div>
+        </div>
+        <div class="table-scroll"><table class="price-table">
+          <thead><tr><th scope="col">Позиция</th><th scope="col">Количество</th><th scope="col">Цена</th><th scope="col">Сумма</th></tr></thead>
+          <tbody id="price-rows"></tbody>
+        </table></div>
+        <div id="price-pending" class="price-pending" hidden><strong>Уточнить отдельно</strong><ul id="price-pending-list"></ul></div>
+        <p class="planner-hint">Цены для согласования с ДАДК. Сумма меняется с параметрами участка.</p>
+      </div>
+      <div class="result-actions">
+        <a id="estimate-measure" class="button button-primary" href="index.html#measure">Передать на замер ↗</a>
+        <a id="estimate-order" class="button button-outline" href="index.html#measure">Запросить смету ↗</a>
+        <button id="save-plan" type="button" class="text-link">Скачать смету</button>
+      </div>
+      <p class="planner-hint">В стандартные ворота и калитку под ключ входят их собственные опоры, доставка и монтаж. Доставка бетонного ограждения считается отдельно.</p>
+    </section>
+  </main>
+  <footer class="footer"><div class="shell footer-inner">
+    <a class="brand" href="index.html">ДАДК</a><a href="tel:+79782997797">+7 978 299-77-97</a><a href="mailto:dadk.bk@yandex.ru">dadk.bk@yandex.ru</a>
+  </div></footer>
+</body>
+</html>
