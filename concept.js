@@ -17,6 +17,27 @@ const referenceImage = document.querySelector('#reference-image');
 const referenceCaption = document.querySelector('#reference-caption');
 const measureForm = document.querySelector('#measure-form');
 const messageOptions = document.querySelector('#message-options');
+const quickForm = document.querySelector('#quick-calc');
+const quickResult = document.querySelector('#quick-result');
+
+quickForm.addEventListener('input', () => { quickResult.hidden = true; });
+quickForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const fields = new FormData(quickForm);
+  const project = {
+    shape: 'line', lengths: [Number(fields.get('length'))], height: Number(fields.get('height')),
+    town: fields.get('town').trim(), model: Object.hasOwn(modelNames, measureModel.value) ? measureModel.value : 'shokolad',
+    openings: [], top: 'solid', fill: 'solid', ground: '', access: '', installation: fields.has('installation'), delivery: true
+  };
+  const geometry = DadkCalculator.calculateProject(project);
+  const estimate = DadkPricing.calculateEstimate(project, geometry);
+  const price = (estimate.minimum ? 'от ' : '') + DadkPricing.rubles(estimate.total);
+  const pending = project.installation ? 'доставка и условия монтажа уточняются' : 'доставка уточняется';
+  document.querySelector('#quick-total').textContent = price + ' · ' + pending + '.';
+  document.querySelector('#quick-project').href = projectHref('planner.html', project);
+  document.querySelector('#quick-measure').href = projectHref('index.html#measure', project, { intent: 'measure' });
+  quickResult.hidden = false;
+});
 
 function selectModel(id) {
   const name = modelNames[id];
@@ -25,6 +46,7 @@ function selectModel(id) {
     return;
   }
   measureModel.value = id;
+  quickResult.hidden = true;
   selectionBar.hidden = !name;
   selectionStatus.textContent = name ? 'Вы выбрали: ' + name : '';
 
@@ -88,18 +110,6 @@ for (const button of document.querySelectorAll('[data-photo], [data-photo-title]
     photoDialog.showModal();
   });
 }
-
-const heroPhotos = [...document.querySelectorAll('#hero-photos img')];
-const heroControls = document.querySelector('.hero-controls');
-let heroIndex = 0;
-for (const button of heroControls.querySelectorAll('button')) {
-  button.addEventListener('click', () => {
-    heroPhotos[heroIndex].hidden = true;
-    heroIndex = (heroIndex + Number(button.dataset.heroStep) + heroPhotos.length) % heroPhotos.length;
-    heroPhotos[heroIndex].hidden = false;
-  });
-}
-heroControls.hidden = false;
 
 const plotImage = document.querySelector('#compare-image');
 const plotCaption = document.querySelector('#compare-caption');
