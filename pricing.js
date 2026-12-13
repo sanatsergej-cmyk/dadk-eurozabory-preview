@@ -10,6 +10,8 @@
     },
     posts: { 3: 900, 4: 940, 5: 1140 },
     labor: { 3: 1300, 4: 1500, 5: 1900 },
+    // Finished factory product. Keys are model, type and shade, no painting surcharge.
+    factory: {},
     materials: 595,
     gates: {
       swingOne: { price: 75000, label: 'Распашные ворота 4×2 м, зашивка с одной стороны' },
@@ -22,6 +24,11 @@
   const formatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
   const rubles = value => formatter.format(value) + ' ₽';
 
+  function unitPrice(item) {
+    if(!item.painted) return tariff.plates[item.type].price;
+    const value=tariff.factory[item.model]?.[item.type]?.[item.color||'terra'];
+    return Number.isFinite(value)&&value>0 ? value : null;
+  }
   function calculateEstimate(project, geometry) {
     const rows = [];
     const pending = [];
@@ -33,12 +40,24 @@
     const fill = project.fill === 'double' ? 'double' : 'solid';
     const openPlates = top === 'open' ? geometry.sections : 0;
     if (geometry.sections) {
-      add(tariff.plates[fill].label, geometry.plates - openPlates, tariff.plates[fill].price);
-      add(tariff.plates.open.label, openPlates, tariff.plates.open.price);
+      if (project.layout || project.painted) {
+        for (const item of FencePlates.inventory(project,geometry)) {
+          const {model,type,count,painted}=item;
+          const label=FencePlates.models[model]+' · '+FencePlates.types[type].toLowerCase()+
+            (painted?' · заводской цвет «'+(FencePlates.colors[project.color]||'Терракота')+'»':' · серая');
+          const price=unitPrice({...item,color:project.color});
+          if(price===null) rows.push({label,quantity:count,unit:'шт.',unitPrice:null,amount:null});
+          else add(label,count,price);
+        }
+        if(project.layout) pending.push('Совместимость выбранных плит и наличие на складе');
+      } else {
+        add(tariff.plates[fill].label, geometry.plates - openPlates, tariff.plates[fill].price);
+        add(tariff.plates.open.label, openPlates, tariff.plates.open.price);
+      }
       add('Столбы под ограждение высотой ' + String(geometry.height).replace('.', ',') + ' м',
         geometry.postsBySide, tariff.posts[geometry.rows]);
     }
-    if (fill === 'double') pending.push('Наличие двусторонней плиты выбранной фактуры');
+    if (!project.layout && fill === 'double') pending.push('Наличие двусторонней плиты выбранной фактуры');
     if (geometry.reserveSections) pending.push('Раскладка неполных отрезков и монтаж после замера');
     if (geometry.shape !== 'line' && geometry.sections) pending.push('Угловые опоры и окончательная комплектация');
 
@@ -68,7 +87,15 @@
         }
       }
     }
+    const unpriced=rows.filter(r=>r.amount===null).reduce((n,r)=>n+r.quantity,0);
+    let grayTotal=null;
+    if(unpriced) {
+      pending.unshift('Цена готовых цветных плит с завода · '+unpriced+' шт.');
+      const gray={...project, painted:false,layout:project.layout?.map(s=>s.toLowerCase())};
+      grayTotal=calculateEstimate(gray,geometry).total;
+    }
     return {
+      unpriced,grayTotal,
       rows,
       pending,
       total: rows.reduce((sum, row) => sum + row.amount, 0),
@@ -80,14 +107,15 @@
     return [
       'Тестовая смета.',
       ...estimate.rows.map(row => row.label + ': ' + row.quantity + ' ' + row.unit +
-        ' × ' + rubles(row.unitPrice) + ' = ' + (row.minimum ? 'от ' : '') + rubles(row.amount)),
+        (row.unitPrice===null?' · по запросу':' × ' + rubles(row.unitPrice) + ' = ' + (row.minimum ? 'от ' : '') + rubles(row.amount))),
       ...(estimate.rows.length ? [
         (estimate.pending.length ? 'Известная часть сметы: ' : 'Учтённые позиции: ') +
           (estimate.minimum ? 'от ' : '') + rubles(estimate.total) + '.'
       ] : []),
+      ...(estimate.unpriced?['Та же комплектация из серых плит — '+(estimate.minimum?'от ':'')+rubles(estimate.grayTotal)]:[]),
       ...estimate.pending.map(item => 'Уточнить: ' + item + '.')
     ];
   }
 
-  globalThis.DadkPricing = Object.freeze({ tariff, rubles, calculateEstimate, describeEstimate });
+  globalThis.DadkPricing = Object.freeze({ tariff, unitPrice, rubles, calculateEstimate, describeEstimate });
 })();

@@ -18,9 +18,11 @@ const referenceCaption = document.querySelector('#reference-caption');
 const measureForm = document.querySelector('#measure-form');
 const messageOptions = document.querySelector('#message-options');
 const quickForm = document.querySelector('#quick-calc');
+let quickDraft;
+window.addEventListener('DOMContentLoaded',()=>connectProject(document.querySelector('#quick-result .actions'),()=>quickDraft));
 const quickResult = document.querySelector('#quick-result');
 
-quickForm.addEventListener('input', () => { quickResult.hidden = true; });
+quickForm.addEventListener('input', () => { quickResult.hidden = true; document.querySelector('#quick-chat').href='dialog.html'; });
 quickForm.addEventListener('submit', event => {
   event.preventDefault();
   const fields = new FormData(quickForm);
@@ -29,11 +31,17 @@ quickForm.addEventListener('submit', event => {
     town: fields.get('town').trim(), model: Object.hasOwn(modelNames, measureModel.value) ? measureModel.value : 'shokolad',
     openings: [], top: 'solid', fill: 'solid', ground: '', access: '', installation: fields.has('installation'), delivery: true
   };
+  quickDraft=project;
+  project.painted=fields.get('finish')==='paint';
+  project.color='terra';
+  document.querySelector('#quick-chat').href=projectHref('dialog.html',project);
   const geometry = DadkCalculator.calculateProject(project);
   const estimate = DadkPricing.calculateEstimate(project, geometry);
   const price = (estimate.minimum ? 'от ' : '') + DadkPricing.rubles(estimate.total);
-  const pending = project.installation ? 'доставка и условия монтажа уточняются' : 'доставка уточняется';
-  document.querySelector('#quick-total').textContent = price + ' · ' + pending + '.';
+  const pending = [project.installation ? 'доставка и условия монтажа уточняются' : 'доставка уточняется',
+
+    ...(geometry.reserveSections?['неполный пролёт согласуем на замере']:[])].join(' · ');
+  document.querySelector('#quick-total').textContent = (estimate.unpriced?'Готовые цветные плиты с завода · '+estimate.unpriced+' шт. по запросу. Такой же комплект в сером бетоне '+(estimate.minimum?'от ':'')+DadkPricing.rubles(estimate.grayTotal):price)+' · '+pending+'.';
   document.querySelector('#quick-project').href = projectHref('planner.html', project);
   document.querySelector('#quick-measure').href = projectHref('index.html#measure', project, { intent: 'measure' });
   quickResult.hidden = false;
@@ -46,7 +54,7 @@ function selectModel(id) {
     return;
   }
   measureModel.value = id;
-  quickResult.hidden = true;
+  quickResult.hidden = true; document.querySelector('#quick-chat').href='dialog.html';
   selectionBar.hidden = !name;
   selectionStatus.textContent = name ? 'Вы выбрали: ' + name : '';
 
@@ -72,11 +80,12 @@ function selectModel(id) {
 function showImportedProject(model) {
   const { project, result } = importedProject;
   const draft = { ...project, model };
-  const { rows, pending, total, minimum } = DadkPricing.calculateEstimate(draft, result);
-  const details = [modelNames[model], meters(result.totalLengthMm), result.plates + ' плит',
+  const { rows, pending, total, minimum, unpriced } = DadkPricing.calculateEstimate(draft, result);
+  const details = [draft.layout?'Индивидуальная раскладка':modelNames[model], meters(result.totalLengthMm), result.plates + ' плит',
     result.postsBySide + ' бетонных столбов'];
+  if(project.interest) details.push('Подобрать дом '+(project.houseSize||''));
   if (rows.length) {
-    details.push((pending.length ? 'учтено ' : 'ориентир ') + (minimum ? 'от ' : '') + DadkPricing.rubles(total));
+    details.push(unpriced?'цена цветных плит по запросу':(pending.length ? 'учтено ' : 'ориентир ') + (minimum ? 'от ' : '') + DadkPricing.rubles(total));
   }
   document.querySelector('#imported-summary').textContent = details.join(' · ');
   document.querySelector('#edit-project').href = projectHref('planner.html', draft);
@@ -281,3 +290,15 @@ measureForm.addEventListener('submit', event => {
   document.querySelector('#email-link').href = 'mailto:dadk.bk@yandex.ru?subject=' + encodeURIComponent(subject) + '&body=' + body;
   messageOptions.hidden = false;
 });
+
+for(const card of document.querySelectorAll('.model-card')) {
+  const id=card.querySelector('[data-select]').dataset.select;
+  const link=document.createElement('a');
+  link.className='sample-link';
+  link.href='planner.html?model='+id+'&plates=1';
+  link.textContent='Собрать секцию →';
+  const price=document.createElement('p');
+  price.className='model-rate';
+  price.textContent='Серая плита · от '+DadkPricing.rubles(DadkPricing.tariff.plates.solid.price)+' / шт.';
+  card.append(price,link);
+}

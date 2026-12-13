@@ -7,16 +7,69 @@
   const POST_WIDTH_MM = 140;
   const HEIGHT_ROWS = Object.freeze({ '1.5': 3, '2': 4, '2.5': 5 });
   const SHAPES = Object.freeze({ line: 1, corner: 2, u: 3, closed: 4 });
-  const SIDE_LABELS = ['А', 'Б', 'В', 'Г'];
+  const SIDE_LABELS = [...'АБВГДЕЖЗИКЛМНОПР'];
   const DIRECTIONS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   const toMillimetres = value => Math.round(Number(value) * 1000);
 
+  const cross=([x,y],[u,v],[a,b])=>(u-x)*(b-y)-(v-y)*(a-x);
+  const intersects=(a,b,c,d)=> cross(a,b,c)*cross(a,b,d)<=0 && cross(c,d,a)*cross(c,d,b)<=0 &&
+    [0,1].every(i=>Math.max(Math.min(a[i],b[i]),Math.min(c[i],d[i]))<=Math.min(Math.max(a[i],b[i]),Math.max(c[i],d[i])));
+  function contour(points){
+    if(!Array.isArray(points)||points.length<3||points.length>16||
+      !points.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(n=>Number.isFinite(n)&&Math.abs(n)<1e7)))
+      throw Error('Укажите от 3 до 16 точек. В каждой строке два числа в метрах.');
+    const v=points.map(p=>p.map((x,i)=>toMillimetres(x-points[0][i])));
+    const edges=v.map((a,i)=>[a,v[(i+1)%v.length]]);
+    for(let i=0;i<v.length;i++){
+      const [a,b]=edges[i], c=v[(i+2)%v.length];
+      if(!cross(a,b,c) && (a[0]-b[0])*(c[0]-b[0])+(a[1]-b[1])*(c[1]-b[1])>0)throw Error('Стороны накладываются.');
+      for(let j=i+2;j<v.length;j++){
+        if(i===0&&j===v.length-1)continue;
+        if(intersects(a,b,...edges[j]))throw Error('Границы пересекаются. Проверьте порядок точек.');
+      }
+    }
+    const area=edges.reduce((sum,[a,b])=>sum+cross([0,0],a,b),0)/2e6;
+    if(Math.abs(area)<1)throw Error('Укажите границы участка площадью от 1 м².');
+    return {v,area,lengths:edges.map(([a,b])=>Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])))};
+  }
+  function fromGeoJSON(data) {
+    if(data.type==='FeatureCollection'&&data.features.length===1)data=data.features[0];
+    if(data.type==='Feature')data=data.geometry;
+    if(data.type!=='Polygon'||data.coordinates.length!==1)throw Error('Нужен один полигон GeoJSON без внутренних контуров.');
+    const ring=data.coordinates[0];
+    if(ring.length<4||ring.length>17||ring.some(p=>!Array.isArray(p)||!Number.isFinite(p[0])||!Number.isFinite(p[1])||Math.abs(p[0])>180||Math.abs(p[1])>85)) throw Error('Нужен GeoJSON с долготой и широтой WGS84, до 16 вершин.');
+    const [lon,lat]=ring[0];
+    if(ring.at(-1)[0]!==lon||ring.at(-1)[1]!==lat)throw Error('Контур GeoJSON должен быть замкнут.');
+    const rad=Math.PI/180, phi=lat*rad, e=0.00669437999, d=1-e*Math.sin(phi)**2;
+    const dx=rad*6378137*Math.cos(phi)/Math.sqrt(d), dy=rad*6378137*(1-e)/d**1.5;
+    const points=ring.slice(0,-1).map(([x,y])=>[+(dx*(x-lon)).toFixed(3), +(dy*(y-lat)).toFixed(3)]);
+    contour(points);
+    return points;
+  }
+
+  // Illustrative rectangular footprint. No assumptions about legal setbacks or permitted use.
+  function footprint(points,w,h) {
+    const inside=([x,y])=>points.reduce((ok,[a,b],i)=>{
+      const [c,d]=points[(i+1)%points.length];
+      return ((b>y)!==(d>y) && x<(c-a)*(y-b)/(d-b)+a)?!ok:ok;
+    },false);
+    const ext=[0,1].map(i=>{const v=points.map(p=>p[i]);return [Math.min(...v),Math.max(...v)];});
+    const order=[.5,.4,.6,.3,.7,.2,.8,.1,.9];
+    for(const tx of order) for(const ty of order){
+      const [x,y]=ext.map(([a,b],i)=>a+(b-a)*(i?ty:tx)-(i?h:w)/2);
+      const box=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+      if(box.every(inside)&&box.every((a,i)=>points.every((b,j)=>!intersects(a,box[(i+1)%4],b,points[(j+1)%points.length]))))return {x,y,w,h};
+    }
+    return null;
+  }
+
   function calculateProject(input) {
-    const count = SHAPES[input.shape];
+    const parcel=input.shape==='parcel'?contour(input.points):null;
+    const count = parcel?parcel.v.length:SHAPES[input.shape];
     if (!count) throw new Error('Выберите форму участка.');
     const rows = HEIGHT_ROWS[String(input.height)];
     if (!rows) throw new Error('Выберите высоту 1,5, 2 или 2,5 м.');
-    const lengths = input.lengths.slice(0, count).map(toMillimetres);
+    const lengths = parcel?parcel.lengths:input.lengths.slice(0, count).map(toMillimetres);
     if (lengths.length !== count || lengths.some(n => !Number.isFinite(n) || n < 100 || n > 200000)) {
       throw new Error('Длина каждой стороны — от 0,1 до 200 м.');
     }
@@ -61,14 +114,15 @@
     let installedPostsBySide = 0;
 
     for (let i = 0; i < count; i++) {
-      const direction = DIRECTIONS[i];
+      if(parcel) origin=parcel.v[i];
+      const direction = parcel?parcel.v[(i+1)%count].map((n,j)=>(n-origin[j])/lengths[i]):DIRECTIONS[i];
       const length = lengths[i];
       const holes = holesBySide[i];
       const runs = [];
       const sidePosts = new Set();
       const installedSidePosts = new Set();
       let cursor = 0;
-      const point = t => [origin[0] + direction[0] * t, origin[1] + direction[1] * t];
+      const point = t => [Math.round(origin[0] + direction[0] * t), Math.round(origin[1] + direction[1] * t)];
       for (const hole of [...holes, { start: length, width: 0 }]) {
         if (hole.start > cursor) {
           const size = hole.start - cursor;
@@ -108,8 +162,11 @@
       side: side.label, lengthMm: run.lengthMm, remainderMm: run.remainderMm,
       extraToNextModuleMm: run.extraToNextModuleMm
     })));
+    const area=parcel?.area??(input.shape==='closed'?lengths[0]*lengths[1]/1e6:0);
+    const house=area && input.houseSize && ['6x8','8x10','10x12'].includes(input.houseSize)?
+      footprint(sides.map(s=>s.origin.map(n=>n/1000)),...input.houseSize.split('x').map(Number)):null;
     return {
-      shape: input.shape, height: Number(input.height), rows, pitchMm: PITCH_MM,
+      area,house,shape: input.shape, height: Number(input.height), rows, pitchMm: PITCH_MM,
       totalLengthMm: lengths.reduce((a, b) => a + b, 0), solidLengthMm: totalSolid,
       sections, wholeSections, reserveSections: sections - wholeSections,
       plates: sections * rows, posts: postKeys.size, postsBySide, installedPostsBySide,
@@ -121,6 +178,6 @@
   }
 
   globalThis.DadkCalculator = Object.freeze({
-    PITCH_MM, PLATE_LENGTH_MM, PLATE_HEIGHT_MM, POST_WIDTH_MM, HEIGHT_ROWS, SHAPES, SIDE_LABELS, calculateProject
+    PITCH_MM, PLATE_LENGTH_MM, PLATE_HEIGHT_MM, POST_WIDTH_MM, HEIGHT_ROWS, SHAPES, SIDE_LABELS, calculateProject, contour, fromGeoJSON
   });
 })();
