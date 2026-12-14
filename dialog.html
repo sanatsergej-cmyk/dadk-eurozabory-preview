@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>Расчёт в диалоге · Крымские заборы</title>
-  <link rel="stylesheet" href="concept.css?v=1214">
+  <link rel="stylesheet" href="concept.css?v=261214b">
   <link rel="icon" href="assets/brand/favicon.png">
   <script defer src="calculator-core.js?v=1214"></script>
   <script defer src="plates.js"></script>
@@ -13,19 +13,24 @@
   <script defer src="project-brief.js?v=1214"></script>
   <script defer src="surfaces.js"></script>
   <script defer src="dialogue.js"></script>
-  <script defer src="dialog.js"></script>
+  <script defer src="dialog.js?v=261214b"></script>
   <style>
     main{max-width:580px;margin:auto;padding:22px 16px}
     nav,footer,#buttons div,form{display:flex;gap:7px;justify-content:space-between;margin:7px 0}
     nav a,footer a{color:var(--accent);font-weight:550;text-decoration:none}
-    h1{font-size:clamp(28px,6vw,42px);margin:22px 0 6px}
+    h1{font-size:clamp(32px,6vw,44px);margin:22px 0 8px;letter-spacing:-.03em;font-weight:465}
     #card{background:#fffcf7;padding:16px;border:1px solid var(--line);margin:16px 0;overflow:auto}
     #card p{white-space:pre-line;line-height:1.5}
     #buttons button, input {flex:1;min-width:0;border:1px solid var(--line);background:#fff9f1;color:var(--ink);min-height:44px;padding:6px}
     #buttons button:hover{background:var(--stone)}
     canvas{width:30%;float:right;margin-left:8px}
-    small{font-size:15px;color:var(--muted)}
+    small{font-size:16px;color:var(--muted)}
     footer{border-top:1px solid var(--line);margin-top:16px;padding:12px 0;flex-wrap:wrap}
+    nav a, footer a {min-height:44px;display:inline-flex;align-items:center}
+    #plan {color:white;background:var(--accent);padding:8px 15px}
+    #card p {font-size:17px}
+    #buttons button {overflow-wrap:anywhere}
+    @media(prefers-reduced-motion:no-preference){#buttons div{animation:reveal-choice 180ms ease-out}}
     @media(max-width:420px){#buttons button{font-size:15px}}
   </style>
   <script src="transfer.js" defer></script>
@@ -38,7 +43,7 @@
   <div id="card"><canvas width="512" height="512" aria-label="Выбранная секция"></canvas><p role="status"></p></div>
   <form><input aria-label="Длина в метрах" placeholder="Длина, м" inputmode="decimal" required><button class="button button-primary">Применить</button></form>
   <div id="buttons"></div>
-  <footer><a id="plan">Открыть в 3D →</a><a id="measure">Вызвать замерщика ↗</a></footer>
+  <footer><a id="plan">Открыть в 3D →</a><a id="measure">Заказать замер ↗</a></footer>
 </main>
 </body>
 </html>

@@ -34,7 +34,7 @@
       if (!project) return;
 
       const az = radians(view === 'orbit' ? angle : 0);
-      const tilt = radians(view === 'top' ? 90 : view === 'facade' ? 0 : 38);
+      const tilt = radians(view === 'top' ? 90 : view === 'facade' ? 0 : project.sides.length === 1 ? 24 : 38);
       const cosA = Math.cos(az), sinA = Math.sin(az), cosT = Math.cos(tilt), sinT = Math.sin(tilt);
       const projectPoint = ([x, y, z]) => {
         const depth = z * cosA - x * sinA;
@@ -197,7 +197,7 @@
       });
 
       const occupied = [];
-      ctx.font = '500 12px Jost, system-ui, sans-serif';
+      ctx.font = '500 14px Jost, system-ui, sans-serif';
       for (const [[x, y], fullLabel] of labels) {
         const label=width<500 && labels.length>2 ? fullLabel.replace('Дорога · ','').split(' · ')[0] : fullLabel;
         const tagWidth = ctx.measureText(label).width + 14;

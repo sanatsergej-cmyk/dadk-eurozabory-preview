@@ -26,3 +26,36 @@
   updateHeaderOffset();
   new ResizeObserver(updateHeaderOffset).observe(header);
 })();
+
+(() => {
+  const toggle = document.querySelector('.menu-toggle');
+  if (!toggle) return;
+  const header = toggle.closest('.header');
+  const nav = header.querySelector('.header-nav');
+  const small = matchMedia('(max-width: 1119px)');
+  const setOpen = open => {
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
+    header.classList.toggle('menu-open', open);
+    nav.hidden = small.matches && !open;
+  };
+  const sync = () => {
+    toggle.hidden = !small.matches;
+    setOpen(false);
+  };
+  toggle.addEventListener('click', () => setOpen(nav.hidden));
+  small.addEventListener('change', sync);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && header.classList.contains('menu-open')) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+  function collapse(event) {
+    if (header.classList.contains('menu-open') && (!header.contains(event.target) ||
+      (event.type === 'click' && event.target.closest('a')))) setOpen(false);
+  }
+  document.addEventListener('click', collapse);
+  document.addEventListener('focusin', collapse);
+  sync();
+})();

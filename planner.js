@@ -30,7 +30,7 @@
   const saved=transferParams.has('project')||transferParams.has('model')?null:getStored('kz-draft');
   const incoming = readProject(transferParams)?.project || (saved?.project && readProject(new URLSearchParams({project:JSON.stringify(saved.project)}))?.project);
   let sampleParcel=!incoming?.points;
-  let layout=incoming?.layout, painted=incoming?.painted||false, touched=!!incoming;
+  let layout=incoming?.layout, painted=incoming?.painted||false, touched=!!incoming && !transferParams.has('sample');
   const fit=makeFitting(()=>[currentProject,currentResult]);
   if(incoming && transferParams.has('project')) {
     try { history.replaceState(null,'','planner.html'+(location.hash.startsWith('#project=')?'':location.hash)); } catch {}
@@ -133,14 +133,23 @@
     priceBody.replaceChildren();
     pricePendingList.replaceChildren();
     find('#gray-comparison').hidden=!estimate?.unpriced;
-    if(estimate?.unpriced) find('#gray-comparison').textContent='Готовые цветные плиты · '+estimate.unpriced+' шт. по запросу. Для сравнения, такой же заказ в сером бетоне — '+(estimate.minimum?'от ':'')+rubles(estimate.grayTotal)+'.';
-    find('#price-total-label').textContent = estimate?.unpriced?'Без цветных плит':estimate?.pending.length ? 'Известная часть сметы' : 'Учтённые позиции';
+    find('#price-estimate').classList.toggle('has-color', Boolean(estimate?.unpriced));
+    if (estimate?.unpriced) {
+      const color = document.createElement('strong');
+      const gray = document.createElement('span');
+      color.textContent = 'Цветные плиты · ' + estimate.unpriced + ' шт. по запросу';
+      gray.textContent = 'Для сравнения, весь комплект в сером бетоне ' +
+        (estimate.minimum ? 'от ' : '') + rubles(estimate.grayTotal) + '.';
+      find('#gray-comparison').replaceChildren(color, gray);
+    }
+    find('#price-total-label').textContent = estimate?.unpriced ? 'Сумма без цветных плит' : estimate?.pending.length ? 'Сумма известных позиций' : 'Всего по смете';
     find('#price-total').textContent = estimate?.rows.length
       ? (estimate.minimum ? 'от ' : '') + rubles(estimate.total) : '—';
     find('#price-pending').hidden = !estimate?.pending.length;
     if (!estimate) return;
     for (const { label, quantity, unitPrice, unit, amount, minimum } of estimate.rows) {
       const row = priceBody.insertRow();
+      if (minimum || unitPrice === null) row.className = 'variable-rate';
       const pricePrefix = minimum ? 'от ' : '';
       for (const value of [label, quantity + ' ' + unit, unitPrice===null?'По запросу':pricePrefix + rubles(unitPrice), amount===null?'—':pricePrefix + rubles(amount)]) {
         row.insertCell().textContent = value;
@@ -155,12 +164,16 @@
 
   function setResult(project, result, error = '') {
     if(project.shape==='parcel' && result && !sampleParcel && !find('#map-file').files.length) find('#map-note').textContent='Схема по указанным точкам. Проверьте размеры перед заказом.';
-    find('#lot-summary').textContent=result?.area?Math.abs(result.area).toFixed(1)+' м² · дорога '+SIDE_LABELS[project.road]:'';
+    find('#lot-summary').textContent=result?.area?Math.abs(result.area).toFixed(1).replace('.',',')+' м² · дорога '+SIDE_LABELS[project.road]:'';
     find('#area-hint').textContent=result?.area?(project.houseSize&&!result.house?'Не удалось разместить этот размер внутри контура. ': '')+'Эскиз без учёта отступов и рельефа. Границы и расположение построек нужно проверить.':'';
     currentResult = result;
     currentProject = result ? project : null;
     status.hidden = !error;
     status.textContent = error;
+    canvas.classList.toggle('single-side', project.shape === 'line');
+    find('.key-gate').hidden = !result || !project.openings.length;
+    find('.key-remainder').hidden = !result?.adjustmentRuns.length;
+    find('.scene-key').hidden = find('.key-gate').hidden && find('.key-remainder').hidden;
     find('#result-length').textContent = result ? meters(result.totalLengthMm) : '—';
     find('#result-sections').textContent = result?.sections ?? '—';
     find('#result-plates').textContent = result?.plates ?? '—';
@@ -186,14 +199,15 @@
         }
       }
     }
-    showEstimate(result ? calculateEstimate(project, result) : null);
+    const estimate = result ? calculateEstimate(project, result) : null;
+    showEstimate(estimate);
     resultLinks.forEach((link, i) => {
       link.hidden = !result;
       if (result) link.href = projectHref('index.html#measure', project, { intent: i ? 'order' : 'measure' });
     });
     headerRequest.href = result ? resultLinks[0].href : 'index.html#measure';
     saveButton.disabled = !result;
-    renderEditor(project,result,result?calculateEstimate(project,result):null);
+    renderEditor(project, result, estimate);
     scene.update(result, { draft:project, context: contextFlag.checked && !contextFlag.disabled });
   }
 
@@ -224,7 +238,16 @@
     if (index!==1 && view==='section') setView('orbit');
     if (focus && matchMedia('(max-width:850px)').matches) find(index===1?'.scene-card':'#planner-form').scrollIntoView();
     draftStore();
-    if (focus && matchMedia('(min-width:851px)').matches) panels[index].querySelector('input,select')?.focus({ preventScroll: true });
+    if (focus) {
+      const heading = panels[index].querySelector('h2');
+      heading.tabIndex = -1;
+      if (matchMedia('(min-width:851px)').matches) {
+        heading.focus({ preventScroll: true });
+        if (heading.getBoundingClientRect().top < find('.header').offsetHeight) form.scrollIntoView({block: 'start'});
+      } else if (index === 1) {
+        find('#pick-side').focus({ preventScroll: true });
+      } else heading.focus({ preventScroll: true });
+    }
   }
 
   function advance() {
@@ -270,7 +293,7 @@
     view='orbit';markView('orbit');
     scene.rotate(Number(button.dataset.turn));
   });
-  canvas.addEventListener('sceneorbit', () => markView('orbit'));
+  canvas.addEventListener('sceneorbit', () => { view = 'orbit'; markView(view); });
 
   saveButton.addEventListener('click', () => {
     if (!currentResult) return;
@@ -348,7 +371,8 @@
       find('#variants').append(holder);
     });
     find('#pin').disabled=items.length>=3 || !currentProject;
-    find('#pin').textContent=items.length>=3?'Сохранено 3 из 3':'+ Сохранить вариант';
+    find('#pin').textContent = items.length >= 3 ? 'Сохранено 3 из 3' :
+      items.length ? '+ Сохранить ещё (' + items.length + '/3)' : '+ Сохранить вариант';
   }
   find('#pin').onclick=()=>{
     const items=getStored('kz-saved')||[];
@@ -381,15 +405,26 @@
     find('#edit-status').textContent=scope==='all'?'Секция повторена по всему забору.':scope==='side'?'Секция повторена на стороне '+SIDE_LABELS[side]+'.':'Изменена плита '+(row+1)+' в секции '+SIDE_LABELS[side]+(span+1)+'.';
   }
   function renderEditor(p,g,estimate) {
+    const lastButton = document.activeElement?.closest('#stack button, #textures button');
+    const focusGroup = lastButton?.parentElement;
+    const focusIndex = focusGroup ? Array.from(focusGroup.children).indexOf(lastButton) : -1;
     find('#live-price').textContent=estimate?.unpriced?'Цветные плиты по запросу':estimate?.rows.length?(estimate.minimum?'от ':'')+rubles(estimate.total):'—';
-    const paint=estimate?.unpriced;
-    find('#price-note').textContent=!g?'Проверьте размеры':paint?'Серые '+(estimate.minimum?'от ':'')+rubles(estimate.grayTotal):estimate.pending.length?'Учтённая часть сметы':'Предварительная смета';
+    const paint = estimate?.unpriced;
+    find('#price-shortcut').textContent = !g || paint ? 'К смете' : 'Смета · ' + find('#live-price').textContent;
+    find('.estimate-link').classList.toggle('painted', Boolean(paint));
+    const basePackage = g && g.shape === 'line' && !g.reserveSections && !g.openings && !p.layout &&
+      !p.deliveryPrice && p.fill === 'solid' && p.access !== 'Нужен перенос от машины';
+    const summary = basePackage ? (p.installation ? 'Комплект с монтажом' : 'Комплект без монтажа') :
+      estimate?.pending.length ? 'По известным позициям' : 'Предварительная смета';
+    find('#price-note').textContent = !g ? 'Проверьте размеры' : paint ?
+      'В сером бетоне ' + (estimate.minimum ? 'от ' : '') + rubles(estimate.grayTotal) : summary;
     find('#instant-measure').href=headerRequest.href;
     find('#chat-entry').href=p&&g?projectHref('dialog.html',p):'dialog.html';
+    find('#instant-measure').hidden = !g;
     find('#print-plan').disabled=!g;
     find('#print-info').textContent=g?[
       meters(g.totalLengthMm)+' × '+g.height+' м',p.layout?'Индивидуальная раскладка':models[p.model],
-      ...((g.area)?[Math.abs(g.area).toFixed(1)+' м²','дорога со стороны '+SIDE_LABELS[p.road]]:[]),
+      ...((g.area)?[Math.abs(g.area).toFixed(1).replace('.',',')+' м²','дорога со стороны '+SIDE_LABELS[p.road]]:[]),
       ...(p.interest?['Подобрать проект дома '+(p.houseSize||'')]:[])
     ].join(' · '):'';
     find('#plate-list').replaceChildren();
@@ -397,13 +432,20 @@
     find('#editor').hidden=true;
     find('#plate-details').hidden=!p?.layout||!g;
     showVariants();
-    if(!g) return;
+    if (!g) {
+      find('#planner-model-caption').textContent = 'Проверьте размеры';
+      find('#planner-model-image').hidden = true;
+      return;
+    }
+    find('#planner-model-image').hidden = false;
     for(const text of F.description(p,g)){
       const line=document.createElement('p');
       line.textContent=text;
       find('#plate-list').append(line);
     }
     const inventory=F.inventory(p,g);
+    if (!g.area) find('#lot-summary').textContent = meters(g.totalLengthMm) + ' × ' +
+      g.height.toLocaleString('ru-RU') + ' м · секций ' + g.sections + ' · плит ' + g.plates;
     fields.finish.value=inventory.some(i=>i.painted)?inventory.some(i=>!i.painted)?'mixed':'paint':'gray';
     find('#color-label').hidden=!inventory.some(i=>i.painted);
     const available=g.sides.filter(s=>F.slots(s));
@@ -449,6 +491,7 @@
     for(const r of rows) card(find('#stack'),F.plate(p,g,side,span,r),String(r+1),r===row,()=>{row=r;refresh();},true);
     find('#textures').replaceChildren();
     for(const [model,label] of Object.entries(models)) card(find('#textures'),{...picked,model},label,picked.model===model,()=>edit({model}));
+    if (focusGroup && focusIndex >= 0) focusGroup.children[focusIndex]?.focus({preventScroll:true});
     fit.draw();
     draftStore();
   }
@@ -459,11 +502,43 @@
   find('#reset-layout').onclick=()=>{layout=undefined;touched=true;refresh();};
   document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>edit({},b.dataset.copy));
   progress.forEach((li,i)=>li.firstChild.onclick=()=>showPanel(i));
-  find('#print-plan').onclick=()=>{find('#plate-details').open=true;window.print();};
+  const printSections = [...document.querySelectorAll('#estimate details')];
+  let openBeforePrint;
+  window.addEventListener('beforeprint', () => {
+    openBeforePrint = printSections.map(el => el.open);
+    printSections.forEach(el => { if (!el.hidden) el.open = true; });
+  });
+  window.addEventListener('afterprint', () => {
+    if (openBeforePrint) printSections.forEach((el, i) => { el.open = openBeforePrint[i]; });
+    openBeforePrint = null;
+  });
+  find('#print-plan').onclick = () => window.print();
   window.addEventListener('surfaceload',()=>{if(currentResult)renderEditor(currentProject,currentResult,calculateEstimate(currentProject,currentResult));});
 
+  const mobile = matchMedia('(max-width:805px)');
+  const controls = find('.planner-grid');
+  const priceLink = find('#price-shortcut');
+  const editLink = find('#edit-shortcut');
+  let scheduled = false;
+  function updateShortcuts() {
+    scheduled = false;
+    const rect = controls.getBoundingClientRect();
+    const edge = find('.header').offsetHeight;
+    const editing = mobile.matches && rect.top <= edge + 20 && rect.bottom > edge;
+    priceLink.hidden = !editing;
+    editLink.hidden = editing;
+  }
+  function queueShortcuts() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(updateShortcuts);
+  }
+  addEventListener('scroll', queueShortcuts, {passive:true});
+  addEventListener('resize', queueShortcuts);
+  new ResizeObserver(queueShortcuts).observe(controls);
   if(saved && incoming) {side=saved.side||0;span=saved.span||0;row=saved.row||0;}
   refresh();
+  if (location.hash === '#estimate') requestAnimationFrame(() => find('#estimate').scrollIntoView());
   if(transferParams.has('parcel')){
     if(!incoming?.points) {fields.shape.value='parcel';fields.gate.checked=fields.wicket.checked=false;touched=false;layout=undefined;}
     refresh();setView('orbit');

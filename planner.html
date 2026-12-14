@@ -6,17 +6,17 @@
   <meta name="robots" content="noindex, nofollow">
   <title>3D и расчёт еврозабора · Крымские заборы</title>
   <link rel="icon" type="image/png" href="assets/brand/favicon.png">
-  <link rel="stylesheet" href="concept.css?v=20261201-production">
-  <link rel="stylesheet" href="planner.css?v=1214">
-  <script src="contact-links.js" defer></script>
+  <link rel="stylesheet" href="concept.css?v=261214b">
+  <link rel="stylesheet" href="planner.css?v=261214b">
+  <script src="contact-links.js?v=261214b" defer></script>
   <script src="calculator-core.js?v=1214" defer></script>
   <script src="plates.js" defer></script>
   <script src="pricing.js?v=1214" defer></script>
   <script src="project-brief.js?v=1214" defer></script>
   <script src="trace.js" defer></script>
   <script src="surfaces.js" defer></script>
-  <script src="plot-scene.js?v=1214" defer></script>
-  <script src="planner.js?v=1214" defer></script>
+  <script src="plot-scene.js?v=261214b" defer></script>
+  <script src="planner.js?v=261214b" defer></script>
   <script src="transfer.js" defer></script>
 </head>
 <body>
@@ -27,7 +27,10 @@
         <img class="brand-mark" src="assets/brand/column.webp" alt="" width="400" height="464">
         <span class="brand-wordmark"><span>Крымские</span> <span>заборы</span></span>
       </a>
-      <nav class="header-nav" aria-label="Основная навигация">
+      <button type="button" class="menu-toggle" hidden aria-expanded="false" aria-controls="main-nav" aria-label="Открыть меню">
+        <svg width="25" height="22" viewBox="0 0 25 22" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="none"><path d="M1 6h23M1 16h23"/></svg>
+      </button>
+      <nav id="main-nav" class="header-nav" aria-label="Основная навигация">
         <a href="index.html#collection">Каталог</a><a href="index.html#projects">Работы</a><a href="#estimate">Смета</a>
       </nav>
       <div class="header-contact">
@@ -39,35 +42,39 @@
         </div>
       </div>
       <div class="header-actions">
-        <a class="button button-outline header-action" href="index.html#measure">Вызвать замерщика</a>
-        <a class="button button-primary" href="#planner-form">Изменить проект</a>
+        <a class="button button-outline header-action" href="index.html#measure">Заказать замер</a>
+        <a class="button button-primary" href="#planner-form" id="edit-shortcut">Изменить проект</a>
+        <a class="button button-primary" href="#estimate" id="price-shortcut" hidden></a>
       </div>
     </div>
   </header>
   <main id="main" class="shell planner-page">
     <div class="section-heading planner-intro">
-      <div><p class="eyebrow">Проект ограждения</p><h1>Соберите свой забор</h1></div>
-      <p>Выберите готовую секцию или соберите её по плитам. Меняйте фактуру и цвет, сравнивайте сметы.</p>
+      <h1>Соберите свой забор</h1>
+      <p>Задайте размеры, выберите плиты и проёмы. Для сравнения можно сохранить три варианта.</p>
     </div>
     <div class="project-bar">
-      <a href="#estimate"><strong id="live-price"></strong> <span id="price-note"></span> ↓</a>
+      <a href="#estimate" class="estimate-link">
+        <span aria-live="polite" aria-atomic="true"><strong id="live-price"></strong><span id="price-note"></span></span>
+        <span class="jump-label">К смете <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 2v15m-6-6 6 6 6-6"/></svg></span>
+      </a>
       <a id="chat-entry" href="dialog.html">Расчёт в чате →</a>
       <button type="button" class="text-link" id="pin">+ Сохранить вариант</button>
     </div>
-    <div id="variants"></div>
+    <div id="variants" role="group" aria-label="Сохранённые варианты"></div>
     <div class="planner-grid">
       <section class="scene-card" aria-label="Схема участка">
         <div class="scene-toolbar">
           <div class="filter" role="group" aria-label="Вид участка">
             <button type="button" data-view="section" aria-pressed="false">Секция</button>
-            <button type="button" data-view="orbit" aria-pressed="true">Объём</button>
+            <button type="button" data-view="orbit" aria-pressed="true">3D</button>
             <button type="button" data-view="top" aria-pressed="false">Сверху</button>
             <button type="button" data-view="facade" aria-pressed="false">Фасад</button>
             <button type="button" data-view="photo" aria-pressed="false">На фото</button>
           </div>
           <div class="rotate-buttons" role="group" aria-label="Поворот модели">
-            <button class="button button-outline" type="button" data-turn="-30" aria-label="Повернуть влево">↶</button>
-            <button class="button button-outline" type="button" data-turn="30" aria-label="Повернуть вправо">↷</button>
+            <button class="button button-outline" type="button" data-turn="-30" aria-label="Повернуть влево"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M4 4v7h7M4 11a8.5 8.5 0 1 1 1 6"/></svg></button>
+            <button class="button button-outline" type="button" data-turn="30" aria-label="Повернуть вправо"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M20 4v7h-7m7 0a8.5 8.5 0 1 0-1 6"/></svg></button>
           </div>
         </div>
         <div id="detail-view" hidden>
@@ -76,7 +83,7 @@
             <label>Секция <select id="pick-span"></select></label>
           </div>
           <div id="stack"></div>
-          <p class="planner-hint">Нажмите на плиту, чтобы изменить её. Ряды считаем снизу.</p>
+          <p class="planner-hint">Выберите плиту на схеме. Ряды считаются снизу.</p>
         </div>
         <div id="fit-view" hidden>
           <label class="button button-outline file-label">Выбрать фото участка<input type="file" id="fit-file" accept="image/jpeg,image/webp,image/png"></label>
@@ -91,8 +98,8 @@
         <div class="scene-key"><span class="key-gate">Проём</span><span class="key-remainder">Размер уточнить на замере</span></div>
         </div><figure class="planner-reference">
           <img id="planner-model-image" src="assets/field/shokolad.webp" alt="Фактура Шоколад" width="140" height="92">
-          <figcaption><small>Фото модели</small><strong id="planner-model-caption">Шоколад</strong></figcaption>
-          <a id="instant-measure" href="index.html#measure">Вызвать замерщика ↗</a>
+          <figcaption><small>Фактура</small><strong id="planner-model-caption">Шоколад</strong></figcaption>
+          <a id="instant-measure" href="index.html#measure">Заказать замер</a>
         </figure>
       </section>
       <form id="planner-form" class="planner-form">
@@ -100,8 +107,8 @@
           <li aria-current="step"><button type="button">Размеры</button></li><li><button type="button">Плиты</button></li><li><button type="button">Проёмы</button></li><li><button type="button">Участок</button></li>
         </ol>
         <section data-panel="0" aria-labelledby="size-title">
-          <h2 id="size-title">Размеры участка</h2>
-          <label>Форма<select name="shape">
+          <h2 id="size-title">Размеры ограждения</h2>
+          <label>Линия забора<select name="shape">
             <option value="parcel">По плану участка</option><option value="closed">Прямоугольный участок</option><option value="u">Три стороны</option>
             <option value="corner">Угол</option><option value="line" selected>Прямая</option>
           </select></label>
@@ -148,10 +155,12 @@
             </div>
             <p id="area-hint" class="planner-hint"></p>
           </div>
+          <div class="finish-fields">
           <label>Высота ограждения<select name="height"><option value="1.5">1,5 м</option><option value="2" selected>2 м</option><option value="2.5">2,5 м</option></select></label>
-          <label class="finish-all">Отделка всего забора<select name="finish"><option value="gray">Серый бетон</option><option value="paint">Заводской цвет</option><option value="mixed" disabled>По плитам</option></select></label>
-          <p class="planner-hint">Шаг опор 2,04 м. Цветные плиты приезжают с завода готовыми к монтажу.</p>
-          <button type="button" class="button button-primary" data-next>Выбрать фактуру →</button>
+          <label class="finish-all">Отделка забора<select name="finish"><option value="gray">Серый бетон</option><option value="paint">Заводской цвет</option><option value="mixed" disabled>По плитам</option></select></label>
+          </div>
+          <p class="planner-hint">Шаг между осями столбов 2,04 м. Плиты считаем целиком. Цену цветных плит уточним на заводе.</p>
+          <button type="button" class="button button-primary" data-next>Выбрать плиты →</button>
         </section>
         <section data-panel="1" aria-labelledby="texture-title" hidden>
           <h2 id="texture-title">Соберите секцию</h2>
@@ -230,7 +239,7 @@
     <div class="draft-note"><span id="autosave"></span> <a id="restart" href="planner.html">Начать заново</a></div>
     <section id="estimate" class="result-card" aria-labelledby="result-title">
       <div class="section-heading">
-        <div><p class="eyebrow">Ваш проект</p><h2 id="result-title">Предварительная комплектация</h2></div>
+        <h2 id="result-title">Смета и комплектация</h2>
         <p id="result-description">Плита 2,00 × 0,50 м. Шаг пролёта между осями столбов 2,04 м. Раскладку и опоры подтверждают на замере.</p>
       </div>
       <p id="print-info"></p>
@@ -241,31 +250,31 @@
         <div><dt>Бетонные столбы</dt><dd id="result-posts">—</dd></div>
       </dl>
       <p id="layout-note" class="layout-note"></p>
+      <div id="price-estimate" class="price-estimate">
+        <div class="price-heading">
+          <div><h3>Стоимость заказа</h3><p class="planner-hint">Предварительный расчёт по тестовым ценам</p></div>
+          <div><span id="price-total-label">Учтённые позиции</span><strong id="price-total">—</strong></div>
+        </div>
+        <p id="gray-comparison" hidden></p>
+        <div class="table-scroll"><table class="price-table" aria-label="Стоимость по позициям">
+          <thead><tr><th scope="col">Позиция</th><th scope="col">Количество</th><th scope="col">Цена</th><th scope="col">Сумма</th></tr></thead>
+          <tbody id="price-rows"></tbody>
+        </table></div>
+        <div id="price-pending" class="price-pending" hidden><strong>Уточнить отдельно</strong><ul id="price-pending-list"></ul></div>
+        <p class="planner-hint">Итоговую стоимость подтвердим после замера.</p>
+      </div>
       <details open class="table-disclosure"><summary>Раскладка по сторонам</summary>
-        <div class="table-scroll"><table>
+        <div class="table-scroll"><table class="side-table" aria-label="Раскладка по сторонам">
           <thead><tr><th scope="col">Сторона</th><th scope="col">Длина</th><th scope="col">Проёмы</th><th scope="col">Целые секции</th><th scope="col">К заказу</th><th scope="col">Опоры</th></tr></thead>
           <tbody id="result-sides"></tbody>
         </table></div>
       </details>
       <details id="plate-details" class="table-disclosure"><summary>Плиты по секциям</summary><div id="plate-list"></div></details>
-      <div id="price-estimate" class="price-estimate">
-        <div class="price-heading">
-          <div><p class="eyebrow">Тестовый тариф</p><h3>Ориентировочная смета</h3></div>
-          <div><span id="price-total-label">Учтённые позиции</span><strong id="price-total">—</strong></div>
-        </div>
-        <p id="gray-comparison" hidden></p>
-        <div class="table-scroll"><table class="price-table">
-          <thead><tr><th scope="col">Позиция</th><th scope="col">Количество</th><th scope="col">Цена</th><th scope="col">Сумма</th></tr></thead>
-          <tbody id="price-rows"></tbody>
-        </table></div>
-        <div id="price-pending" class="price-pending" hidden><strong>Уточнить отдельно</strong><ul id="price-pending-list"></ul></div>
-        <p class="planner-hint">Стоимость уточним по результатам замера.</p>
-      </div>
       <div class="result-actions">
-        <a id="estimate-measure" class="button button-primary" href="index.html#measure">Передать на замер ↗</a>
+        <a id="estimate-measure" class="button button-primary" href="index.html#measure">Заказать замер ↗</a>
         <a id="estimate-order" class="button button-outline" href="index.html#measure">Запросить смету ↗</a>
         <button id="print-plan" type="button" class="text-link">Печать / PDF</button>
-        <button id="save-plan" type="button" class="text-link">Смета в TXT</button>
+        <button id="save-plan" type="button" class="text-link">Скачать TXT</button>
       </div>
       <p class="planner-hint">В стандартные ворота и калитку под ключ входят их собственные опоры, доставка и монтаж. Доставка бетонного ограждения считается отдельно.</p>
     </section>

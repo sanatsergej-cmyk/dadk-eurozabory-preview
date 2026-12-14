@@ -22,29 +22,66 @@ let quickDraft;
 window.addEventListener('DOMContentLoaded',()=>connectProject(document.querySelector('#quick-result .actions'),()=>quickDraft));
 const quickResult = document.querySelector('#quick-result');
 
-quickForm.addEventListener('input', () => { quickResult.hidden = true; document.querySelector('#quick-chat').href='dialog.html'; });
+const quickModel = document.querySelector('#quick-model');
+for (const [value, label] of Object.entries(modelNames)) quickModel.add(new Option(label, value));
+
+function straightProject(length, height, model, installation, painted, town) {
+  return { shape: 'line', lengths: [length], height, town, model, installation, painted,
+    openings: [], top: 'solid', fill: 'solid', ground: '', access: '', delivery: true, color: 'terra' };
+}
+function priceText(estimate, amount) {
+  return (estimate.minimum ? 'от ' : '') + DadkPricing.rubles(amount);
+}
+
+const example = straightProject(10.2, 2, 'shokolad', true, false, '');
+const sample = DadkPricing.calculateEstimate(example, DadkCalculator.calculateProject(example));
+const exampleLink = document.querySelector('#example-estimate');
+document.querySelector('#example-price').textContent = priceText(sample, sample.total);
+exampleLink.href = projectHref('planner.html#estimate', example, {sample: 1});
+exampleLink.hidden = false;
+
+function clearQuickResult() {
+  quickDraft = null;
+  quickResult.hidden = true;
+  document.querySelector('#quick-chat').href = 'dialog.html';
+}
+const quickLength = quickForm.elements.namedItem('length');
+quickForm.addEventListener('input', () => {
+  quickLength.setCustomValidity('');
+  clearQuickResult();
+});
+quickModel.addEventListener('change', () => selectModel(quickModel.value));
 quickForm.addEventListener('submit', event => {
   event.preventDefault();
   const fields = new FormData(quickForm);
-  const project = {
-    shape: 'line', lengths: [Number(fields.get('length'))], height: Number(fields.get('height')),
-    town: fields.get('town').trim(), model: Object.hasOwn(modelNames, measureModel.value) ? measureModel.value : 'shokolad',
-    openings: [], top: 'solid', fill: 'solid', ground: '', access: '', installation: fields.has('installation'), delivery: true
-  };
-  quickDraft=project;
-  project.painted=fields.get('finish')==='paint';
-  project.color='terra';
-  document.querySelector('#quick-chat').href=projectHref('dialog.html',project);
+  const rawLength = fields.get('length').trim().replace(',', '.');
+  const length = Number(rawLength);
+  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(rawLength) || length < .1 || length > 200) {
+    quickLength.setCustomValidity('Укажите длину от 0,1 до 200 м, например 20,4.');
+    quickLength.reportValidity();
+    return;
+  }
+  const project = straightProject(length, Number(fields.get('height')),
+    quickModel.value, fields.has('installation'), fields.get('finish') === 'paint', fields.get('town').trim());
+  quickDraft = project;
+  document.querySelector('#quick-chat').href = projectHref('dialog.html', project);
   const geometry = DadkCalculator.calculateProject(project);
   const estimate = DadkPricing.calculateEstimate(project, geometry);
-  const price = (estimate.minimum ? 'от ' : '') + DadkPricing.rubles(estimate.total);
-  const pending = [project.installation ? 'доставка и условия монтажа уточняются' : 'доставка уточняется',
-
-    ...(geometry.reserveSections?['неполный пролёт согласуем на замере']:[])].join(' · ');
-  document.querySelector('#quick-total').textContent = (estimate.unpriced?'Готовые цветные плиты с завода · '+estimate.unpriced+' шт. по запросу. Такой же комплект в сером бетоне '+(estimate.minimum?'от ':'')+DadkPricing.rubles(estimate.grayTotal):price)+' · '+pending+'.';
+  const pending = [project.installation ? 'Доставку и условия монтажа уточним отдельно.' : 'Доставка считается отдельно.'];
+  if (geometry.reserveSections) pending.push('Неполный пролёт согласуем на замере.');
+  const title = document.createElement('strong');
+  const caption = document.createElement('span');
+  const details = document.createElement('span');
+  title.textContent = estimate.unpriced ? 'Цветные плиты по запросу' : priceText(estimate, estimate.total);
+  caption.textContent = estimate.unpriced
+    ? 'Такой же комплект в сером бетоне ' + priceText(estimate, estimate.grayTotal)
+    : project.installation ? 'Плиты, столбы и базовый монтаж' : 'Комплект без монтажа';
+  details.textContent = [modelNames[project.model], 'плит ' + geometry.plates + ' шт.', 'опор ' + geometry.postsBySide + ' шт.'].join(' · ');
+  document.querySelector('#quick-total').replaceChildren(title, caption, details, pending.join(' '));
   document.querySelector('#quick-project').href = projectHref('planner.html', project);
   document.querySelector('#quick-measure').href = projectHref('index.html#measure', project, { intent: 'measure' });
   quickResult.hidden = false;
+  if (quickResult.getBoundingClientRect().bottom > innerHeight) quickResult.scrollIntoView({ block: 'nearest' });
 });
 
 function selectModel(id) {
@@ -54,14 +91,16 @@ function selectModel(id) {
     return;
   }
   measureModel.value = id;
-  quickResult.hidden = true; document.querySelector('#quick-chat').href='dialog.html';
+  quickModel.value = name ? id : 'shokolad';
+  clearQuickResult();
   selectionBar.hidden = !name;
-  selectionStatus.textContent = name ? 'Вы выбрали: ' + name : '';
+  selectionStatus.textContent = name ? 'Фактура «' + name + '»' : '';
 
   for (const button of buttonsForModel) {
     const selected = button.dataset.select === id;
     button.setAttribute('aria-pressed', String(selected));
-    button.textContent = selected ? 'Выбрано' : 'Выбрать';
+    button.textContent = 'Рассчитать';
+    button.setAttribute('aria-label', 'Рассчитать забор «' + modelNames[button.dataset.select] + '»');
   }
 
   referenceImage.src = 'assets/field/' + (name ? id : 'shokolad') + '.webp';
@@ -70,6 +109,7 @@ function selectModel(id) {
   for (const link of plannerLinks) {
     const section = link.hasAttribute('data-planner-estimate') ? '#estimate' : '';
     const args = link.hasAttribute('data-planner-openings') ? { openings: '1' } : {};
+    if (link.dataset.mode) args[link.dataset.mode] = '1';
     if (name) args.model = id;
     link.href = projectHref('planner.html' + section, importedProject ? { ...importedProject.project, model: name ? id : importedProject.project.model } : null, args);
   }
@@ -93,7 +133,11 @@ function showImportedProject(model) {
 }
 
 for (const button of buttonsForModel) {
-  button.addEventListener('click', () => selectModel(button.dataset.select));
+  button.addEventListener('click', () => {
+    selectModel(button.dataset.select);
+    quickForm.scrollIntoView({ block: 'start' });
+    quickForm.elements.namedItem('length').focus({ preventScroll: true });
+  });
 }
 measureModel.addEventListener('change', () => selectModel(measureModel.value));
 
@@ -102,20 +146,69 @@ const cards = [...document.querySelectorAll('[data-category]')];
 for (const button of filterButtons) {
   button.addEventListener('click', () => {
     const category = button.dataset.filter;
+    document.querySelector('.catalog-grid').classList.add('filtered');
     for (const item of filterButtons) item.setAttribute('aria-pressed', String(item === button));
     for (const card of cards) card.hidden = category !== 'all' && card.dataset.category !== category;
   });
 }
 
+function loadWork(placeholder) {
+  if (!placeholder.isConnected || !placeholder.dataset.original) return placeholder;
+  const image = new Image();
+  image.alt = placeholder.dataset.alt;
+  image.decoding = 'async';
+  image.src = placeholder.dataset.original;
+  placeholder.replaceWith(image);
+  return image;
+}
+const workPhotos = document.querySelectorAll('.work-placeholder');
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      loadWork(entry.target);
+      observer.unobserve(entry.target);
+    }
+  }, {rootMargin:'360px 0px'});
+  workPhotos.forEach(image => observer.observe(image));
+} else workPhotos.forEach(loadWork);
+
 const photoDialog = document.querySelector('#photo-dialog');
-const dialogImage = document.querySelector('#dialog-image');
+const dialogImage = new Image();
+dialogImage.id = 'dialog-image';
 const dialogTitle = document.querySelector('#photo-title');
-for (const button of document.querySelectorAll('[data-photo], [data-photo-title]')) {
+const photoButtons = [...document.querySelectorAll('[data-photo], [data-photo-title]')];
+const photoAction = document.querySelector('#photo-action');
+let photos = [], position = 0;
+
+function showPhoto(offset) {
+  position = (position + offset + photos.length) % photos.length;
+  const button = photos[position];
+  const model = button.dataset.photo;
+  const thumbnail = button.querySelector('img') || loadWork(button.querySelector('.work-placeholder'));
+  dialogTitle.textContent = button.dataset.photoTitle || modelNames[model];
+  dialogImage.src = thumbnail.currentSrc || thumbnail.src;
+  dialogImage.alt = thumbnail.alt;
+  if (!dialogImage.isConnected) document.querySelector('#photo-stage').append(dialogImage);
+  document.querySelector('#photo-count').textContent = (position + 1) + ' из ' + photos.length;
+  for (const control of photoDialog.querySelectorAll('.photo-controls button')) control.hidden = photos.length < 2;
+  photoAction.textContent = model ? 'Собрать в 3D' : 'Примерить на фото';
+  photoAction.href = model ? projectHref('planner.html', null, { model, plates: 1 })
+    : document.querySelector('#projects [data-mode=fit]').href;
+}
+document.querySelector('#photo-prev').onclick = () => showPhoto(-1);
+document.querySelector('#photo-next').onclick = () => showPhoto(1);
+photoDialog.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    showPhoto(event.key === 'ArrowRight' ? 1 : -1);
+  }
+});
+for (const button of photoButtons) {
   button.addEventListener('click', () => {
-    const thumbnail = button.querySelector('img');
-    dialogTitle.textContent = button.dataset.photoTitle || modelNames[button.dataset.photo];
-    dialogImage.src = thumbnail.src;
-    dialogImage.alt = thumbnail.alt;
+    photos = photoButtons.filter(item => Boolean(item.dataset.photo) === Boolean(button.dataset.photo) && !item.closest('[hidden]'));
+    position = photos.indexOf(button);
+    showPhoto(0);
     photoDialog.showModal();
   });
 }
@@ -190,7 +283,7 @@ function showMeasureStep(index, focus = true) {
     else measureProgress[position].removeAttribute('aria-current');
   }
   messageOptions.hidden = true;
-  if (focus) measureSteps[index].querySelector('input, select').focus({ preventScroll: true });
+  if (focus) measureSteps[index].querySelector('input, select').focus();
 }
 
 function advanceMeasureStep() {
@@ -289,16 +382,26 @@ measureForm.addEventListener('submit', event => {
   document.querySelector('#whatsapp-link').href = 'https://wa.me/79782997797?text=' + body;
   document.querySelector('#email-link').href = 'mailto:dadk.bk@yandex.ru?subject=' + encodeURIComponent(subject) + '&body=' + body;
   messageOptions.hidden = false;
+  messageOptions.scrollIntoView({ block: 'nearest' });
 });
 
-for(const card of document.querySelectorAll('.model-card')) {
-  const id=card.querySelector('[data-select]').dataset.select;
-  const link=document.createElement('a');
-  link.className='sample-link';
-  link.href='planner.html?model='+id+'&plates=1';
-  link.textContent='Собрать секцию →';
-  const price=document.createElement('p');
-  price.className='model-rate';
-  price.textContent='Серая плита · от '+DadkPricing.rubles(DadkPricing.tariff.plates.solid.price)+' / шт.';
-  card.append(price,link);
+for (const card of cards) {
+  const button = card.querySelector('[data-select]');
+  const id = button.dataset.select;
+  const link = document.createElement('a');
+  link.className = 'sample-link';
+  link.href = projectHref('planner.html', null, { model: id, plates: 1 });
+  link.textContent = 'Собрать в 3D';
+  link.setAttribute('aria-label', 'Собрать секцию «' + modelNames[id] + '» в 3D');
+  const price = document.createElement('p');
+  const unit = document.createElement('span');
+  price.className = 'model-rate';
+  unit.textContent = 'за серую плиту';
+  price.append('от ' + DadkPricing.rubles(DadkPricing.tariff.plates.solid.price), unit);
+  const actions = document.createElement('div');
+  actions.className = 'model-actions';
+  button.textContent = 'Рассчитать';
+  button.setAttribute('aria-label', 'Рассчитать забор «' + modelNames[id] + '»');
+  actions.append(button, link);
+  card.append(price, actions);
 }
