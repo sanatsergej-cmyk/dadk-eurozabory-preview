@@ -177,7 +177,7 @@
 #variants button { min-height:44px; }
 #variants button:last-child { color: var(--accent); min-width: 44px; font-size: 20px; padding: 4px; }
 #variants div { max-width: 100%; }
-.scene-toolbar { padding-block: 5px; }
+.scene-toolbar { padding-block: 8px; }
 .scene-toolbar .filter { gap: clamp(13px,1.5vw,24px); }
 .scene-toolbar .filter button { font-size: 17px; }
 .rotate-buttons .button { min-width: 44px; min-height: 44px; justify-content: center; border-color: #c7b6a3; }
@@ -265,7 +265,7 @@
   .scene-toolbar .filter { width: 100%; justify-content: space-between; gap: 0; }
   .scene-toolbar .filter button { font-size: 16px; }
   .scene-toolbar, .scene-caption { padding-inline: 12px; }
-  .scene-toolbar { padding-block: 2px; }
+  .scene-toolbar { padding-block: 5px; }
   .scene-card { position: relative; }
   .rotate-buttons { position: absolute; z-index: 1; right: 8px; top: 56px; }
   .rotate-buttons button { background: var(--paper); }
@@ -369,3 +369,156 @@
   .planner-fields label, .finish-fields label { min-width:0; }
   .planner-form fieldset { min-width:0; }
 }
+
+/* Конструктор. Выбор контура и материалов, общая навигация по проекту. */
+.planner-form input[type=hidden], .diagram-parts { display:none; }
+.planner-form { padding:clamp(16px,1.6vw,24px); }
+.planner-form h2 { line-height:1.12; margin-bottom:14px; letter-spacing:-.025em; font-weight:500; }
+.planner-form h2 + .planner-hint { margin:-4px 0 14px; }
+.planner-progress { grid-template-columns:repeat(6,minmax(0,1fr)); counter-reset:phase; gap:12px; margin:0 0 18px; }
+.planner-progress li { counter-increment:phase; color:var(--muted); }
+.planner-progress button { display:flex; align-items:center; gap:12px; }
+.planner-progress button::before { content:"0" counter(phase); font-size:14px; font-weight:480; font-variant-numeric:tabular-nums; }
+.planner-progress li[aria-current] { border-color:var(--accent); color:var(--accent); }
+.project-bar { margin-bottom:6px; }
+.planner-grid { grid-template-columns:minmax(0,1.25fr) minmax(400px,1fr); }
+.planner-form .button-primary { flex-grow:1; justify-content:center; }
+.planner-form [data-panel="0"] .button-primary { width:100%; }
+.planner-form .form-actions { flex-wrap:nowrap; }
+.planner-form .form-actions button { padding-inline:16px; }
+.choice-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.choice-grid > button { width:100%; max-width:100%; appearance:none; }
+.choice, .switches button {
+  border:1px solid #c9b9a7; background:#fffcf6; position:relative; min-width:0;
+  color:var(--ink); line-height:1.2; padding:0; text-align:left;
+}
+.choice { display:flex; flex-direction:column; align-items:flex-start; gap:3px; padding:0 0 12px; }
+.choice > span { font-size:clamp(18px,1.4vw,22px); font-weight:520; padding-inline:14px; }
+.choice small { display:block; font-size:15px; font-weight:400; color:var(--muted); }
+.shape-choices .choice small { padding-inline:14px; }
+.choice[aria-pressed=true], .switches button[aria-pressed=true] {
+  border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);
+  color:var(--accent-hover); background:#f8e7db;
+}
+.choice[aria-pressed=true]::after {
+  content:""; position:absolute; top:9px; right:9px; width:23px; height:23px; border-radius:50%;
+  background:var(--accent) url("data:image/svg+xml,%3Csvg viewBox='0 0 22 22' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='none' stroke='white' stroke-width='2.1' d='M5 11l4 4 8-8'/%3E%3C/svg%3E") center/100% no-repeat;
+}
+.fence-sketch { width:85%; height:clamp(76px,6.25vw,94px); margin:8px auto 0; stroke:#4f3d31; stroke-width:.95; stroke-linejoin:round; }
+path.shadow { fill:#e1d6c4; stroke:none; }
+path.face { fill:var(--wall,#dfd3c4); }
+path.flank { fill:var(--return,#baa995); }
+path.cap { fill:#fff8ed; }
+path.joint { stroke-width:.7; fill:none; }
+path.post { fill:var(--column,#f1e6d7); }
+path.post-side { fill:var(--column-edge,#907d6c); }
+[aria-pressed=true] .fence-sketch {
+  stroke:#723121; --wall:#d48a69; --return:#be6549; --column-edge:#9b402d; --column:#edb296;
+}
+.map-choice { width:100%; margin-top:12px; padding:10px 15px; flex-direction:row; align-items:center; }
+.map-choice svg { color:var(--accent); }
+.map-choice span { font-size:18px; padding-right:30px; }
+.map-choice small { margin-top:3px; }
+.textures img,.tones canvas { display:block; width:calc(100% - 2px); margin:1px 1px 6px; }
+.textures img { height:clamp(106px,9vw,144px); object-fit:cover; }
+.tones canvas { height:auto; }
+.switches { display:flex; flex-wrap:wrap; gap:6px; margin-top:15px; }
+.switches > span { flex-basis:100%; font-size:16px; font-weight:510; }
+.switches button { flex:1 1 0; text-align:center; min-height:46px; padding:5px 7px; font-size:16px; }
+.finish-summary { margin-top:18px; border-block:1px solid var(--line); padding:14px 0; }
+.finish-summary strong { color:var(--accent); font-size:22px; font-weight:550; }
+.finish-summary p { margin-top:3px; color:var(--muted); }
+#advanced { margin:6px 0; }
+#advanced > summary { cursor:pointer; color:var(--accent); }
+.planner-page:not([data-step="4"],[data-step="5"]) .planner-reference :is(img,figcaption) { display:none; }
+.planner-page:not([data-step="4"],[data-step="5"]) .planner-reference { padding-block:8px; }
+.planner-page:not([data-step="4"],[data-step="5"]) .planner-reference::before { content:"Шаг пролёта 2,04 м"; color:var(--muted); }
+.planner-page:has(#advanced:not([open])) #stack button[aria-pressed=true] { outline:none; }
+.planner-page:has(#advanced:not([open])) #stack button span { display:none; }
+.planner-page:has(#advanced:not([open])) #stack button:focus-visible { outline:3px solid var(--accent); }
+@media (hover:hover) {
+  .choice:hover,.switches button:hover { border-color:var(--accent); color:var(--accent); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .choice,.switches button { transition:background-color .16s, color .16s, border-color .16s; }
+  .choice[aria-pressed=true]::after { animation:reveal-choice .16s ease-out; }
+}
+@media screen and (min-width:851px) {
+  .planner-page { padding-top:22px; }
+  .planner-intro { margin-bottom:16px; }
+  .planner-intro h1 { font-size:clamp(42px,4.15vw,62px); }
+  .planner-progress { margin-bottom:14px; }
+  .shape-choices { gap:10px; }
+  .planner-form [data-panel="0"] .button-primary { margin-top:12px; }
+}
+@media screen and (min-width:851px) and (max-height:830px) {
+  .planner-form { padding:16px; }
+  .planner-form h2 { font-size:29px; margin-bottom:10px; }
+  .fence-sketch { height:68px; margin-top:6px; }
+  .shape-choices .choice { padding-bottom:8px; }
+  .planner-page { padding-top:14px; }
+  .planner-intro { margin-bottom:10px; }
+  .planner-intro h1 { font-size:48px; }
+  .project-bar { padding-block:5px; margin-bottom:0; }
+  .map-choice { margin-top:8px; padding-block:8px; }
+}
+@media (max-width:850px) {
+  .planner-grid { grid-template-columns:minmax(0,1fr); }
+  .planner-page[data-step="0"]:not([data-scene=photo]) .planner-form { order:-1; }
+  .planner-progress { gap:6px; margin-bottom:12px; }
+  .planner-progress button { justify-content:center; gap:5px; }
+  .planner-form { padding:16px; }
+  #plot-scene { height:clamp(238px,62vw,340px); }
+  #plot-scene.single-side { height:clamp(184px,43vw,294px); }
+  #detail-view { padding:12px; }
+  #detail-view .planner-hint { font-size:14px; }
+  #stack { width:175px; margin:12px auto; }
+  .planner-page:has(#advanced:not([open])) #detail-view {
+    display:flex; align-items:center; justify-content:center; gap:24px; padding:10px 18px;
+  }
+  .planner-page:has(#advanced:not([open])) #stack { flex:0 0 44%; max-width:168px; margin:6px 0; }
+  .planner-page:has(#advanced:not([open])) #detail-view .planner-hint { max-width:170px; text-align:left; margin:0; }
+  .planner-page:has(#advanced[open]) #detail-view .selectors { display:flex; }
+  #detail-view .selectors { font-size:15px; gap:12px; }
+  .planner-page:has(#advanced:not([open])) #detail-view .selectors { display:none; }
+  .planner-page:is([data-step="4"],[data-step="5"]) .planner-reference { display:none; }
+  .planner-page:has(#advanced[open]) #stack { width:min(82%,245px); }
+  .fence-sketch { height:108px; }
+  .textures img { height:clamp(96px,24vw,170px); }
+}
+@media (max-width:600px) {
+  .planner-page { padding-top:14px; }
+  .planner-intro { margin-bottom:10px; }
+  .planner-intro p,.planner-progress button::before { display:none; }
+  .estimate-link { width:100%; min-width:0; }
+  .estimate-link > span:first-child { min-width:0; max-width:100%; display:block; }
+  #price-note { display:block; }
+  .planner-progress { display:flex; gap:0; justify-content:space-between; margin-bottom:10px; }
+  .planner-progress li,.planner-progress li[aria-current] { font-size:clamp(13px,3.65vw,16px); }
+  .planner-progress button { padding:0 2px; }
+  .planner-form { padding:13px; }
+  .planner-form h2 { font-size:26px; }
+  .project-bar { margin-bottom:0; }
+  .choice-grid { gap:8px; }
+  .choice { padding-bottom:9px; }
+  .choice > span,.shape-choices .choice small { padding-inline:10px; }
+  .choice > span { font-size:17px; }
+  .choice small { font-size:14px; }
+  .choice[aria-pressed=true]::after { width:19px; height:19px; top:6px; right:6px; }
+  .fence-sketch { height:clamp(65px,17vw,83px); width:84%; margin-top:14px; }
+  .map-choice { padding:9px 10px; margin-top:8px; }
+  .map-choice svg { width:35px; }
+  .planner-form .form-actions button { padding-inline:12px; font-size:16px; }
+  .planner-form .form-actions .button-primary { gap:6px; }
+  .planner-form .switches button { font-size:15px; }
+  .planner-form .planner-hint { font-size:15px; }
+  .scene-card .planner-reference { font-size:14px; }
+  .scene-card .planner-reference a { max-width:none; }
+  .scene-caption { padding-block:8px; }
+}
+@media (max-width:370px) {
+  .planner-progress button { padding:0; }
+  .planner-form { padding:10px; }
+  .choice > span { font-size:16px; }
+}
+@media print { .planner-progress { display:none; } }

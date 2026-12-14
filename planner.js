@@ -8,7 +8,10 @@
   const form = find('#planner-form');
   const fields = form.elements;
   const panels = [...form.querySelectorAll('[data-panel]')];
-  const progress = [...form.querySelectorAll('.planner-progress li')];
+  const page = find('.planner-page');
+  const progress = [...document.querySelectorAll('.planner-progress li')];
+  const choices = ['shape','height','model','top','fill','finish'].flatMap(name =>
+    [...form.querySelectorAll('button[data-' + name + ']')].map(button => ({name, button})));
   const sides = [...form.querySelectorAll('[data-side]')];
   const viewButtons = [...document.querySelectorAll('[data-view]')];
   const status = find('#planner-status');
@@ -68,6 +71,8 @@
     const parcel=shape==='parcel';
     const count = parcel?Math.min(16,readPoints().length):SHAPES[shape];
     find('#parcel-controls').hidden=!parcel;
+    find('[data-panel="0"] [data-next]').textContent=parcel?'К плану участка →':'К размерам →';
+    find('#size-title').textContent=parcel?'План участка и высота':shape==='line'?'Длина и высота':'Длины сторон и высота';
     find('#lengths').hidden=parcel;
     const land=parcel||shape==='closed';
     find('#land').hidden=!land;
@@ -208,6 +213,7 @@
     headerRequest.href = result ? resultLinks[0].href : 'index.html#measure';
     saveButton.disabled = !result;
     renderEditor(project, result, estimate);
+    syncChoices();
     scene.update(result, { draft:project, context: contextFlag.checked && !contextFlag.disabled });
   }
 
@@ -215,10 +221,12 @@
     syncFields();
     const project = readForm();
     try {
+      if (!fields.deliveryPrice.validity.valid && fields.delivery.checked) throw new Error('Укажите целую сумму доставки от 1 до 1 000 000 ₽ или оставьте поле пустым.');
       const g=calculateProject(project);
       if(project.points)project.points=g.sides.map(s=>s.origin.map(x=>x/1000));
+      // Normalize only the calculated copy. While typing 20.4 → 2 → 22.44,
+      // a transient short side must not erase the other individually chosen slabs.
       F.normalize(project,g);
-      layout=project.layout;
       setResult(project, g);
       return true;
     } catch (error) {
@@ -227,38 +235,95 @@
     }
   }
 
-  function showPanel(index, focus = true) {
-    currentPanel = index;
-    panels.forEach((panel, i) => { panel.hidden = i !== index; });
-    progress.forEach((item, i) => {
-      if (i === index) item.setAttribute('aria-current', 'step');
-      else item.removeAttribute('aria-current');
-    });
-    if (index===1 && view!=='photo') setView('section');
-    if (index!==1 && view==='section') setView('orbit');
-    if (focus && matchMedia('(max-width:850px)').matches) find(index===1?'.scene-card':'#planner-form').scrollIntoView();
-    draftStore();
-    if (focus) {
-      const heading = panels[index].querySelector('h2');
-      heading.tabIndex = -1;
-      if (matchMedia('(min-width:851px)').matches) {
-        heading.focus({ preventScroll: true });
-        if (heading.getBoundingClientRect().top < find('.header').offsetHeight) form.scrollIntoView({block: 'start'});
-      } else if (index === 1) {
-        find('#pick-side').focus({ preventScroll: true });
-      } else heading.focus({ preventScroll: true });
+  function syncChoices() {
+    for (const {name,button} of choices) {
+      const value = name==='finish' && fields.finish.value==='paint' ? fields.color.value : fields[name].value;
+      button.setAttribute('aria-pressed', String(button.dataset[name]===value));
     }
+    find('#custom-note').hidden=!currentProject?.layout;
+  }
+  for (const {name,button} of choices) {
+    button.addEventListener('keydown', event=>{
+      const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const group=choices.filter(choice=>choice.name===name).map(choice=>choice.button);
+      const stride=button.closest('.choice-grid') && ['ArrowUp','ArrowDown'].includes(event.key)?2:1;
+      const target=group.indexOf(button)+step*stride;
+      group[Math.max(0,Math.min(group.length-1,target))].focus();
+    });
+    button.addEventListener('click', () => {
+      const value=button.dataset[name];
+      if (name==='finish' && value!=='gray') {
+        fields.color.value=value;
+        fields.finish.value='paint';
+      } else fields[name].value=value;
+      fields[name].dispatchEvent(new Event('input',{bubbles:true}));
+      if ((name==='shape' && ['section','photo','facade'].includes(view)) ||
+          (name==='model' && view!=='section') || (name==='finish' && view!=='section')) {
+        setView(name==='shape'?'orbit':'section');
+      }
+    });
   }
 
-  function advance() {
-    const invalid = panels[currentPanel].querySelector(':invalid');
-    if (invalid) {
-      invalid.reportValidity();
+  // One set of form values survives step navigation, including browser Back/Forward.
+  function showPanel(index, focus=true, remember=true) {
+    if (!panels[index]) return;
+    if (remember && index!==currentPanel) {
+      try { history.pushState({fenceStep:index}, '', location.pathname+location.search); } catch {}
+    }
+    const from=currentPanel;
+    currentPanel=index;
+    page.dataset.step=index;
+    panels.forEach((panel,i)=>{panel.hidden=i!==index;});
+    progress.forEach((item,i)=>{
+      for (const el of [item,item.firstElementChild]) {
+        if (i===index) el.setAttribute('aria-current','step');
+        else el.removeAttribute('aria-current');
+      }
+    });
+    if ((from===0)!==(index===0) && currentResult) {
+      renderEditor(currentProject,currentResult,calculateEstimate(currentProject,currentResult));
+    }
+    if (index>=4 && view!=='section') setView('section');
+    if (index<4 && view==='section') setView('orbit');
+    draftStore();
+    if (focus) {
+      const heading=panels[index].querySelector('h2');
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+      const nav=find('.planner-progress');
+      if (matchMedia('(max-width:850px)').matches || nav.getBoundingClientRect().top<find('.header').offsetHeight)
+        nav.scrollIntoView({block:'start'});
+    }
+  }
+  function goTo(index) {
+    if (index<=currentPanel) return showPanel(index);
+    // A shorter side may invalidate a previously placed gate. Keep its editor reachable.
+    for(let step=1;step<Math.min(4,index);step++) {
+      const invalid=panels[step].querySelector('input:invalid,select:invalid');
+      if (invalid) {
+        if (step!==currentPanel) showPanel(step);
+        invalid.reportValidity();
+        return;
+      }
+    }
+    if (index<=3 && fields.delivery.checked && !fields.deliveryPrice.validity.valid) {
+      // Allow a return to the delivery field even if a draft error hides the estimate.
+      showPanel(index);
       return;
     }
-    if ((currentPanel===0 || currentPanel === 2) && !refresh()) return;
-    showPanel(currentPanel + 1);
+    if (index>1 && !refresh()) {
+      try { calculateProject({...readForm(),openings:[]}); }
+      catch { if(currentPanel!==1) showPanel(1); return; }
+      if(index>2) { if(currentPanel!==2) showPanel(2); return; }
+    }
+    showPanel(index);
   }
+  function advance() { goTo(currentPanel+1); }
+  addEventListener('popstate',event=>{
+    if (Number.isInteger(event.state?.fenceStep)) showPanel(event.state.fenceStep,true,false);
+  });
 
   form.addEventListener('input', event=>{
     if(event.target.id.startsWith('pick-')||event.target.id.startsWith('map-')||event.target.id==='geo-file') return;
@@ -281,7 +346,18 @@
       advance();
       return;
     }
-    if (refresh()) find('#estimate').scrollIntoView();
+    const invalid=form.querySelector('input:invalid,select:invalid');
+    if (invalid) {
+      showPanel(Number(invalid.closest('[data-panel]').dataset.panel));
+      invalid.reportValidity();
+      return;
+    }
+    if (refresh()) {
+      const heading=find('#result-title');
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+      find('#estimate').scrollIntoView();
+    }
   });
   const markView = view => viewButtons.forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset.view === view))
@@ -346,7 +422,7 @@
   function draftStore() {
     try {
       if(currentProject && touched) {
-        localStorage.setItem('kz-draft',JSON.stringify({project:currentProject,panel:currentPanel,side,span,row,view}));
+        localStorage.setItem('kz-draft',JSON.stringify({wizard:2,project:currentProject,panel:currentPanel,side,span,row,view,advanced:find("#advanced").open}));
         find('#autosave').textContent='Черновик сохранён в этом браузере';
       }
     } catch { find('#autosave').textContent='Хранилище недоступно. Скачайте смету.'; }
@@ -385,13 +461,13 @@
   find('#restart').onclick=()=>{try{localStorage.removeItem('kz-draft');}catch{}};
   function setView(next) {
     view=next;
+    page.dataset.scene=next;
     find('#detail-view').hidden=next!=='section';
     find('#fit-view').hidden=next!=='photo';
     find('#orbit-view').hidden=['photo','section'].includes(next);
     find('.rotate-buttons').hidden=find('#orbit-view').hidden;
     markView(next);
     if(!find('#orbit-view').hidden) scene.setView(next);
-    if(next==='section' && currentPanel!==1) showPanel(1,false);
     if(next==='photo') fit.draw();
     draftStore();
   }
@@ -417,7 +493,7 @@
     const summary = basePackage ? (p.installation ? 'Комплект с монтажом' : 'Комплект без монтажа') :
       estimate?.pending.length ? 'По известным позициям' : 'Предварительная смета';
     find('#price-note').textContent = !g ? 'Проверьте размеры' : paint ?
-      'В сером бетоне ' + (estimate.minimum ? 'от ' : '') + rubles(estimate.grayTotal) : summary;
+      'В сером бетоне ' + (estimate.minimum ? 'от ' : '') + rubles(estimate.grayTotal) : currentPanel===0 && !p.layout && !p.openings.length ? meters(g.totalLengthMm)+' × '+g.height.toLocaleString('ru-RU')+' м · '+(p.installation?'с монтажом':'без монтажа') : summary;
     find('#instant-measure').href=headerRequest.href;
     find('#chat-entry').href=p&&g?projectHref('dialog.html',p):'dialog.html';
     find('#instant-measure').hidden = !g;
@@ -432,6 +508,10 @@
     find('#editor').hidden=true;
     find('#plate-details').hidden=!p?.layout||!g;
     showVariants();
+    find('#finish-summary').textContent=!g?'Проверьте размеры':paint?'Цена цветных плит уточняется':find('#live-price').textContent;
+    find('#finish-explainer').textContent=!g?'Смета обновится после исправления.':paint?
+      'Для сравнения, тот же комплект в сером бетоне '+(estimate.minimum?'от ':'')+rubles(estimate.grayTotal)+'.':
+      summary+(p.delivery&&!p.deliveryPrice?'. Доставка отдельно.':'.');
     if (!g) {
       find('#planner-model-caption').textContent = 'Проверьте размеры';
       find('#planner-model-image').hidden = true;
@@ -471,7 +551,15 @@
     find('#unit-price').textContent=unit===null?'Цена готовой цветной плиты по запросу. Оттенок на экране примерный.':rubles(unit)+' за плиту.';
     find('#inline-total').textContent=estimate.unpriced?'В сером бетоне '+(estimate.minimum?'от ':'')+rubles(estimate.grayTotal):find('#live-price').textContent;
     const photo=find('#planner-model-image');
-    photo.src='assets/field/'+picked.model+'.webp';
+    const source='assets/relief/'+picked.model+'.webp';
+    if (photo.getAttribute('src')!==source) photo.src=source;
+    for (const swatch of form.querySelectorAll('[data-finish]')) {
+      const tile=swatch.querySelector('canvas');
+      const ctx=tile.getContext('2d');
+      ctx.clearRect(0,0,tile.width,tile.height);
+      Surfaces.paint(ctx,{model:picked.model,type:'solid',color:swatch.dataset.finish,
+        painted:swatch.dataset.finish!=='gray'},0,0,tile.width,tile.height);
+    }
     photo.alt=models[picked.model];
     find('#planner-model-caption').textContent=models[picked.model];
     const card=(container,item,label,active,action,isRow)=>{
@@ -488,9 +576,19 @@
       btn.onclick=action;
       container.append(btn);
     };
-    for(const r of rows) card(find('#stack'),F.plate(p,g,side,span,r),String(r+1),r===row,()=>{row=r;refresh();},true);
+    for(const r of rows) card(find('#stack'),F.plate(p,g,side,span,r),String(r+1),r===row,()=>{
+      row=r;
+      if (currentPanel!==5) showPanel(5,false);
+      const detail=find('#advanced');
+      detail.open=true;
+      refresh();
+      if (matchMedia('(max-width:850px)').matches) detail.scrollIntoView({block:'start'});
+    },true);
     find('#textures').replaceChildren();
-    for(const [model,label] of Object.entries(models)) card(find('#textures'),{...picked,model},label,picked.model===model,()=>edit({model}));
+    if (find('#advanced').open) {
+      for (const [model,label] of Object.entries(models))
+        card(find('#textures'),{...picked,model},label,picked.model===model,()=>edit({model}));
+    }
     if (focusGroup && focusIndex >= 0) focusGroup.children[focusIndex]?.focus({preventScroll:true});
     fit.draw();
     draftStore();
@@ -501,7 +599,14 @@
   })) find('#'+id).onchange=e=>fn(e.target.value);
   find('#reset-layout').onclick=()=>{layout=undefined;touched=true;refresh();};
   document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>edit({},b.dataset.copy));
-  progress.forEach((li,i)=>li.firstChild.onclick=()=>showPanel(i));
+  progress.forEach((li,i)=>li.firstElementChild.onclick=()=>goTo(i));
+  find('#advanced').addEventListener('toggle',()=>{
+    if(find('#advanced').open && currentPanel===5) {
+      if(view!=='section') setView('section');
+      if(currentResult) renderEditor(currentProject,currentResult,calculateEstimate(currentProject,currentResult));
+    }
+    draftStore();
+  });
   const printSections = [...document.querySelectorAll('#estimate details')];
   let openBeforePrint;
   window.addEventListener('beforeprint', () => {
@@ -524,7 +629,7 @@
     scheduled = false;
     const rect = controls.getBoundingClientRect();
     const edge = find('.header').offsetHeight;
-    const editing = mobile.matches && rect.top <= edge + 20 && rect.bottom > edge;
+    const editing = mobile.matches && find('.planner-progress').getBoundingClientRect().top <= edge + 24 && rect.bottom > edge;
     priceLink.hidden = !editing;
     editLink.hidden = editing;
   }
@@ -541,14 +646,21 @@
   if (location.hash === '#estimate') requestAnimationFrame(() => find('#estimate').scrollIntoView());
   if(transferParams.has('parcel')){
     if(!incoming?.points) {fields.shape.value='parcel';fields.gate.checked=fields.wicket.checked=false;touched=false;layout=undefined;}
-    refresh();setView('orbit');
+    refresh();showPanel(1,false,false);setView('orbit');
     try{history.replaceState(null,'','planner.html');}catch{}
   }
-  else if (transferParams.get('openings') === '1') showPanel(2, false);
+  else if (transferParams.get('openings') === '1') showPanel(2,false,false);
   else if(transferParams.has('fit')) setView('photo');
-  else if(transferParams.has('plates')) showPanel(1,false);
-  else if(saved && incoming && panels[saved.panel]) {
-    showPanel(saved.panel,false);
-    if (saved.view && saved.view!=='photo') setView(saved.view);
+  else if(transferParams.has('plates')) showPanel(4,false,false);
+  else if(transferParams.get('step')==='shape') {
+    try{history.replaceState(null,'','planner.html');}catch{}
   }
+  else if(saved && incoming && panels[saved.panel]) {
+    const step=saved.wizard===2?saved.panel:[incoming.shape==='parcel'?1:0,4,2,3][saved.panel];
+    showPanel(step,false,false);
+    if (saved.view && saved.view!=='photo') setView(saved.view);
+    if (saved.advanced) find('#advanced').open=true;
+  }
+  if (currentPanel===0) showPanel(0,false,false);
+  try { history.replaceState({fenceStep:currentPanel},''); } catch {}
 })();

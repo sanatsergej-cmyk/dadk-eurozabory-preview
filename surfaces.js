@@ -35,7 +35,8 @@
   }
   function paint(ctx, item, x,y,w,h) {
     const img=image(item.model);
-    if(!img.naturalWidth) return;
+    // A partially decoded image can already have dimensions. Never cache a flat swatch.
+    if(!img.complete || !img.naturalWidth) return;
     ctx.save();
     if(item.type==='open') {
       ctx.beginPath();

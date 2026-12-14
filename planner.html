@@ -7,19 +7,20 @@
   <title>3D и расчёт еврозабора · Крымские заборы</title>
   <link rel="icon" type="image/png" href="assets/brand/favicon.png">
   <link rel="stylesheet" href="concept.css?v=261214b">
-  <link rel="stylesheet" href="planner.css?v=261214b">
+  <link rel="stylesheet" href="planner.css?v=261214c">
   <script src="contact-links.js?v=261214b" defer></script>
   <script src="calculator-core.js?v=1214" defer></script>
   <script src="plates.js" defer></script>
   <script src="pricing.js?v=1214" defer></script>
   <script src="project-brief.js?v=1214" defer></script>
   <script src="trace.js" defer></script>
-  <script src="surfaces.js" defer></script>
+  <script src="surfaces.js?v=261214c" defer></script>
   <script src="plot-scene.js?v=261214b" defer></script>
-  <script src="planner.js?v=261214b" defer></script>
+  <script src="planner.js?v=261214c" defer></script>
   <script src="transfer.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#planner-form">К настройкам забора</a>
   <a class="skip" href="#main">К содержанию</a>
   <header class="header">
     <div class="shell header-inner">
@@ -48,10 +49,10 @@
       </div>
     </div>
   </header>
-  <main id="main" class="shell planner-page">
+  <main id="main" class="shell planner-page" data-step="0">
     <div class="section-heading planner-intro">
       <h1>Соберите свой забор</h1>
-      <p>Задайте размеры, выберите плиты и проёмы. Для сравнения можно сохранить три варианта.</p>
+      <p>Начните с границ участка. Когда укажете размеры и проёмы, примерьте фактуру и цвет.</p>
     </div>
     <div class="project-bar">
       <a href="#estimate" class="estimate-link">
@@ -62,6 +63,14 @@
       <button type="button" class="text-link" id="pin">+ Сохранить вариант</button>
     </div>
     <div id="variants" role="group" aria-label="Сохранённые варианты"></div>
+    <ol class="planner-progress" aria-label="Этапы расчёта">
+      <li><button type="button">Схема</button></li>
+      <li><button type="button">Размеры</button></li>
+      <li><button type="button">Проёмы</button></li>
+      <li><button type="button">Условия</button></li>
+      <li><button type="button">Фактура</button></li>
+      <li><button type="button">Цвет</button></li>
+    </ol>
     <div class="planner-grid">
       <section class="scene-card" aria-label="Схема участка">
         <div class="scene-toolbar">
@@ -83,7 +92,7 @@
             <label>Секция <select id="pick-span"></select></label>
           </div>
           <div id="stack"></div>
-          <p class="planner-hint">Выберите плиту на схеме. Ряды считаются снизу.</p>
+          <p class="planner-hint">Эскиз секции. Нажмите на ряд, чтобы изменить плиту.</p>
         </div>
         <div id="fit-view" hidden>
           <label class="button button-outline file-label">Выбрать фото участка<input type="file" id="fit-file" accept="image/jpeg,image/webp,image/png"></label>
@@ -97,21 +106,51 @@
         </div>
         <div class="scene-key"><span class="key-gate">Проём</span><span class="key-remainder">Размер уточнить на замере</span></div>
         </div><figure class="planner-reference">
-          <img id="planner-model-image" src="assets/field/shokolad.webp" alt="Фактура Шоколад" width="140" height="92">
-          <figcaption><small>Фактура</small><strong id="planner-model-caption">Шоколад</strong></figcaption>
+          <img id="planner-model-image" loading="lazy" src="assets/relief/shokolad.webp" alt="Фактура Шоколад" width="140" height="92">
+          <figcaption><small>Пример рельефа</small><strong id="planner-model-caption">Шоколад</strong></figcaption>
           <a id="instant-measure" href="index.html#measure">Заказать замер</a>
         </figure>
       </section>
-      <form id="planner-form" class="planner-form">
-        <ol class="planner-progress" aria-label="Этапы расчёта">
-          <li aria-current="step"><button type="button">Размеры</button></li><li><button type="button">Плиты</button></li><li><button type="button">Проёмы</button></li><li><button type="button">Участок</button></li>
-        </ol>
-        <section data-panel="0" aria-labelledby="size-title">
-          <h2 id="size-title">Размеры ограждения</h2>
-          <label>Линия забора<select name="shape">
-            <option value="parcel">По плану участка</option><option value="closed">Прямоугольный участок</option><option value="u">Три стороны</option>
-            <option value="corner">Угол</option><option value="line" selected>Прямая</option>
-          </select></label>
+      <form id="planner-form" class="planner-form" tabindex="-1" novalidate>
+        <section data-panel="0" aria-labelledby="shape-title">
+          <h2 id="shape-title">Как пройдёт забор?</h2>
+          <input type="hidden" name="shape" value="line">
+          <svg class="diagram-parts" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <g id="pier"><path class="post" d="M-2 1v-28h5V1Z"/><path class="post-side" d="M3 1l3 -3v-27l-3 2Z"/><path class="cap" d="M-2 -27l3 -2h5l-3 2Z"/></g>
+              <g id="wall-back"><path class="shadow" d="M58 39l102 0 9 4 -102 0Z"/><path class="wall face" d="M58 39v-23l102 0v23Z"/><path class="cap" d="M58 16l3 -3 102 0 -3 3Z"/><path class="joint" d="M58 31l102 0M58 23l102 0"/><use href="#pier" x="58" y="39"/><use href="#pier" x="92" y="39"/><use href="#pier" x="126" y="39"/><use href="#pier" x="160" y="39"/></g>
+              <g id="wall-left"><path class="shadow" d="M16 84l42 -45 9 4 -42 45Z"/><path class="wall flank" d="M16 84v-23l42 -45v23Z"/><path class="cap" d="M16 61l3 -3 42 -45 -3 3Z"/><path class="joint" d="M16 76l42 -45M16 68l42 -45"/><use href="#pier" x="16" y="84"/><use href="#pier" x="30" y="69"/><use href="#pier" x="44" y="54"/><use href="#pier" x="58" y="39"/></g>
+              <g id="wall-right"><path class="shadow" d="M118 84l42 -45 9 4 -42 45Z"/><path class="wall flank" d="M118 84v-23l42 -45v23Z"/><path class="cap" d="M118 61l3 -3 42 -45 -3 3Z"/><path class="joint" d="M118 76l42 -45M118 68l42 -45"/><use href="#pier" x="118" y="84"/><use href="#pier" x="132" y="69"/><use href="#pier" x="146" y="54"/><use href="#pier" x="160" y="39"/></g>
+              <g id="wall-front"><path class="shadow" d="M16 84l102 0 9 4 -102 0Z"/><path class="wall face" d="M16 84v-23l102 0v23Z"/><path class="cap" d="M16 61l3 -3 102 0 -3 3Z"/><path class="joint" d="M16 76l102 0M16 68l102 0"/><use href="#pier" x="16" y="84"/><use href="#pier" x="50" y="84"/><use href="#pier" x="84" y="84"/><use href="#pier" x="118" y="84"/></g>
+              <g id="wall-straight"><path class="shadow" d="M23 64l130 0 9 4 -130 0Z"/><path class="wall face" d="M23 64v-23l130 0v23Z"/><path class="cap" d="M23 41l3 -3 130 0 -3 3Z"/><path class="joint" d="M23 56l130 0M23 48l130 0"/><use href="#pier" x="23" y="64"/><use href="#pier" x="55" y="64"/><use href="#pier" x="88" y="64"/><use href="#pier" x="120" y="64"/><use href="#pier" x="153" y="64"/></g>
+            </defs>
+          </svg>
+          <div class="choice-grid shape-choices" role="group" aria-labelledby="shape-title">
+            <button type="button" class="choice" data-shape="line" aria-pressed="true">
+              <svg class="fence-sketch" viewBox="0 0 182 96" aria-hidden="true"><use href="#wall-straight"/></svg>
+              <span>Прямая</span><small>1 сторона</small>
+            </button>
+            <button type="button" class="choice" data-shape="corner" aria-pressed="false">
+              <svg class="fence-sketch" viewBox="0 0 182 96" aria-hidden="true"><use href="#wall-back"/><use href="#wall-left"/></svg>
+              <span>Г-образная</span><small>2 стороны</small>
+            </button>
+            <button type="button" class="choice" data-shape="u" aria-pressed="false">
+              <svg class="fence-sketch" viewBox="0 0 182 96" aria-hidden="true"><use href="#wall-back"/><use href="#wall-left"/><use href="#wall-right"/></svg>
+              <span>П-образная</span><small>3 стороны</small>
+            </button>
+            <button type="button" class="choice" data-shape="closed" aria-pressed="false">
+              <svg class="fence-sketch" viewBox="0 0 182 96" aria-hidden="true"><use href="#wall-back"/><use href="#wall-left"/><use href="#wall-right"/><use href="#wall-front"/></svg>
+              <span>Периметр</span><small>4 стороны</small>
+            </button>
+          </div>
+          <button type="button" class="choice map-choice" data-shape="parcel" aria-pressed="false">
+            <svg viewBox="0 0 48 40" width="44" height="38" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 27L16 7l24 4 2 19-21 5Z" stroke-dasharray="4 2"/><g fill="currentColor"><circle cx="5" cy="27" r="2"/><circle cx="16" cy="7" r="2"/><circle cx="40" cy="11" r="2"/><circle cx="42" cy="30" r="2"/><circle cx="21" cy="35" r="2"/></g></svg>
+            <span>По плану участка<small>Снимок, точки или GeoJSON</small></span>
+          </button>
+          <button type="button" class="button button-primary" data-next>К размерам →</button>
+        </section>
+        <section data-panel="1" aria-labelledby="size-title" hidden>
+          <h2 id="size-title">Длины сторон и высота</h2>
           <div id="parcel-controls" hidden>
             <p class="planner-hint">Загрузите снимок плана сверху без наклона. Отметьте углы по порядку, начните со стороны у дороги. Фото остаётся на устройстве.</p>
             <div class="map-links">
@@ -155,43 +194,22 @@
             </div>
             <p id="area-hint" class="planner-hint"></p>
           </div>
-          <div class="finish-fields">
-          <label>Высота ограждения<select name="height"><option value="1.5">1,5 м</option><option value="2" selected>2 м</option><option value="2.5">2,5 м</option></select></label>
-          <label class="finish-all">Отделка забора<select name="finish"><option value="gray">Серый бетон</option><option value="paint">Заводской цвет</option><option value="mixed" disabled>По плитам</option></select></label>
+          <div class="switches" role="group" aria-label="Высота забора">
+            <span>Высота забора</span>
+            <input type="hidden" name="height" value="2">
+            <button type="button" data-height="1.5" aria-pressed="false">1,5 м</button>
+            <button type="button" data-height="2" aria-pressed="false">2 м</button>
+            <button type="button" data-height="2.5" aria-pressed="false">2,5 м</button>
           </div>
-          <p class="planner-hint">Шаг между осями столбов 2,04 м. Плиты считаем целиком. Цену цветных плит уточним на заводе.</p>
-          <button type="button" class="button button-primary" data-next>Выбрать плиты →</button>
-        </section>
-        <section data-panel="1" aria-labelledby="texture-title" hidden>
-          <h2 id="texture-title">Соберите секцию</h2>
-          <div id="editor">
-            <label>Выбранная плита<select id="pick-row"></select></label>
-            <div id="textures"></div>
-            <div class="planner-fields">
-              <label>Исполнение<select id="pick-type"></select></label>
-              <label>Отделка<select id="pick-paint"><option value="gray">Серый бетон</option><option value="paint">Заводской цвет</option></select></label>
-            </div>
-            <label id="color-label">Пример оттенка для всех цветных плит<select name="color"><option value="terra">Терракота</option><option value="sand">Песочный</option><option value="coal">Графит</option></select></label>
-            <p class="planner-hint" id="unit-price"></p><a id="inline-total" href="#estimate"></a>
-            <div class="copy-block">Повторить секцию <button type="button" data-copy="side">На стороне</button><button type="button" data-copy="all">Везде</button></div>
-            <p class="planner-hint" id="edit-status" role="status"></p>
+          <p class="planner-hint">Шаг между осями столбов 2,04 м. В смете учитываем только целые плиты.</p>
+          <div class="form-actions">
+            <button type="button" class="button button-outline" data-back>Назад</button>
+            <button type="button" class="button button-primary" data-next>К проёмам →</button>
           </div>
-          <details class="base-set"><summary>Базовая секция всего забора</summary>
-          <p class="planner-hint">Эти настройки действуют на плиты без индивидуального выбора.</p>
-          <label>Модель<select name="model">
-            <option value="shokolad">Шоколад</option><option value="peschanik">Песчаник</option>
-            <option value="pletenka">Плетёнка</option><option value="arabika">Арабика</option>
-          </select></label>
-          <div class="planner-fields">
-            <label>Верх секции<select name="top"><option value="solid">Глухой</option><option value="open">Ажурный</option></select></label>
-            <label>Рисунок плит<select name="fill"><option value="solid">С одной стороны</option><option value="double">С двух сторон</option></select></label>
-          </div>
-          <button type="button" id="reset-layout" class="text-link">Сбросить индивидуальный выбор</button></details>
-          <div class="form-actions"><button type="button" class="button button-outline" data-back>Назад</button><button type="button" class="button button-primary" data-next>Добавить проёмы →</button></div>
         </section>
         <section data-panel="2" aria-labelledby="openings-title" hidden>
           <h2 id="openings-title">Ворота и калитка</h2>
-          <p class="planner-hint">Положение измеряется от начала выбранной стороны. Ширина соответствует чистому проёму.</p>
+          <p class="planner-hint">Положение измеряется от начала выбранной стороны. Укажите ширину между опорами. Если въезд не нужен, переходите дальше.</p>
           <fieldset class="opening">
             <legend><label><input name="gate" type="checkbox"> Ворота</label></legend>
             <div class="planner-fields" id="gate-fields" hidden>
@@ -218,9 +236,10 @@
         </section>
         <section data-panel="3" aria-labelledby="site-title" hidden>
           <h2 id="site-title">Условия участка</h2>
+          <p class="planner-hint">Не знаете детали? Оставьте поля пустыми. Доставку посчитаем отдельно, когда будет известен маршрут.</p>
           <div class="planner-fields">
             <label>Населённый пункт<input name="town" type="text" maxlength="80" placeholder="Например, Саки"></label>
-            <label>Грунт<select name="ground"><option value="">Уточнить на замере</option><option>Обычный</option><option>Каменистый</option><option>Насыпной</option></select></label>
+            <label>Грунт<select name="ground"><option value="">Пока не знаю</option><option>Обычный</option><option>Каменистый</option><option>Насыпной</option></select></label>
             <label>Подъезд к ограждению<select name="access"><option value="">Пока не знаю</option><option>Есть подъезд</option><option>Нужен перенос от машины</option></select></label>
           </div>
           <div class="service-checks">
@@ -230,7 +249,95 @@
           <label id="delivery-price-field">Доставка, если цена уже известна, ₽
             <input name="deliveryPrice" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="Согласованная сумма">
           </label>
-          <div class="form-actions"><button type="button" class="button button-outline" data-back>Назад</button><button type="submit" class="button button-primary">К комплектации ↓</button></div>
+          <div class="form-actions">
+            <button type="button" class="button button-outline" data-back>Назад</button>
+            <button type="button" class="button button-primary" data-next>К фактурам →</button>
+          </div>
+        </section>
+        <section data-panel="4" aria-labelledby="texture-title" hidden>
+          <h2 id="texture-title">Выберите фактуру</h2>
+          <p class="planner-hint">На фото виден рельеф плит. Цвет выберете на следующем шаге.</p>
+          <input type="hidden" name="model" value="shokolad">
+          <div class="choice-grid textures" role="group" aria-labelledby="texture-title">
+            <button type="button" data-model="shokolad" class="choice" aria-pressed="false">
+              <img src="assets/relief/shokolad.webp" alt="" width="800" height="450" loading="lazy">
+              <span>Шоколад</span>
+            </button>
+            <button type="button" data-model="peschanik" class="choice" aria-pressed="false">
+              <img src="assets/relief/peschanik.webp" alt="" width="800" height="450" loading="lazy">
+              <span>Песчаник</span>
+            </button>
+            <button type="button" data-model="pletenka" class="choice" aria-pressed="false">
+              <img src="assets/relief/pletenka.webp" alt="" width="800" height="450" loading="lazy">
+              <span>Плетёнка</span>
+            </button>
+            <button type="button" data-model="arabika" class="choice" aria-pressed="false">
+              <img src="assets/relief/arabika.webp" alt="" width="800" height="450" loading="lazy">
+              <span>Арабика</span>
+            </button>
+          </div>
+          <p id="custom-note" class="planner-hint" hidden>Этот выбор действует на плиты без индивидуальных настроек. Изменить остальные можно в настройках каждого ряда.</p>
+          <div class="switches" role="group" aria-label="Верх секции">
+            <span>Верх секции</span>
+            <input type="hidden" name="top" value="solid">
+            <button type="button" data-top="solid" aria-pressed="false">Глухой</button>
+            <button type="button" data-top="open" aria-pressed="false">Ажурный</button>
+          </div>
+          <div class="switches" role="group" aria-label="Рисунок плит">
+            <span>Рисунок плит</span>
+            <input type="hidden" name="fill" value="solid">
+            <button type="button" data-fill="solid" aria-pressed="false">С одной стороны</button>
+            <button type="button" data-fill="double" aria-pressed="false">С двух сторон</button>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button button-outline" data-back>Назад</button>
+            <button type="button" class="button button-primary" data-next>К цвету →</button>
+          </div>
+        </section>
+        <section data-panel="5" aria-labelledby="finish-title" hidden>
+          <h2 id="finish-title">Цвет забора</h2>
+          <p class="planner-hint">Выбор применяется ко всем плитам. Оттенки на эскизе примерные.</p>
+          <input type="hidden" name="finish" value="gray">
+          <div class="choice-grid tones" role="group" aria-labelledby="finish-title">
+            <button type="button" class="choice" data-finish="gray" aria-pressed="false">
+              <canvas width="480" height="120" aria-hidden="true"></canvas>
+              <span>Серый бетон</span>
+            </button>
+            <button type="button" class="choice" data-finish="terra" aria-pressed="false">
+              <canvas width="480" height="120" aria-hidden="true"></canvas>
+              <span>Терракота</span>
+            </button>
+            <button type="button" class="choice" data-finish="sand" aria-pressed="false">
+              <canvas width="480" height="120" aria-hidden="true"></canvas>
+              <span>Песочный</span>
+            </button>
+            <button type="button" class="choice" data-finish="coal" aria-pressed="false">
+              <canvas width="480" height="120" aria-hidden="true"></canvas>
+              <span>Графит</span>
+            </button>
+          </div>
+          <div class="finish-summary" role="status"><strong id="finish-summary"></strong><p id="finish-explainer"></p></div>
+          <details class="base-set" id="advanced">
+            <summary>Настроить каждый ряд</summary>
+            <p class="planner-hint">Выберите сторону и секцию на эскизе, затем нужный ряд. Ряды считаются снизу.</p>
+          <div id="editor">
+            <label>Выбранная плита<select id="pick-row"></select></label>
+            <div id="textures"></div>
+            <div class="planner-fields">
+              <label>Исполнение<select id="pick-type"></select></label>
+              <label class="row-finish">Отделка<select id="pick-paint"><option value="gray">Серый бетон</option><option value="paint">Заводской цвет</option></select></label>
+            </div>
+            <label id="color-label">Пример оттенка для всех цветных плит<select name="color"><option value="terra">Терракота</option><option value="sand">Песочный</option><option value="coal">Графит</option></select></label>
+            <p class="planner-hint" id="unit-price"></p><a id="inline-total" href="#estimate"></a>
+            <div class="copy-block">Повторить секцию <button type="button" data-copy="side">На стороне</button><button type="button" data-copy="all">Везде</button></div>
+            <p class="planner-hint" id="edit-status" role="status"></p>
+          </div>
+            <button type="button" id="reset-layout" class="text-link">Сбросить индивидуальный выбор</button>
+          </details>
+          <div class="form-actions">
+            <button type="button" class="button button-outline" data-back>Назад</button>
+            <button type="submit" class="button button-primary">Показать смету ↓</button>
+          </div>
         </section>
         <p id="planner-status" class="planner-status" role="status" hidden></p>
       </form>
